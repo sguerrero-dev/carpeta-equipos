@@ -59,7 +59,7 @@ main{padding-block:22px 64px}
 .files a{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:5px 12px;border-radius:10px;border:1px solid var(--line);color:var(--act);font-weight:600;font-size:15px;text-decoration:none}
 .files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.files img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .empty{padding:34px 20px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
-.empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.add a{color:var(--act);font-weight:600}
+.empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.ir,.add a{color:var(--act);font-weight:600}
 </style>
 <main id="view"><p>Abriendo las carpetas…</p></main>
 <script>
@@ -102,13 +102,15 @@ function hallar(f,gs){
     if(!ok)return null;
     pag??=ok}
   return{pts,pag}}
-const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?', '+esc(lugar(f)):''}</p>${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${f.ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}</div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(f.url+(h?.pag&&f.ext==='pdf'?'#page='+(h.pag.i+1):''))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}">${/^(png|jpe?g|webp|gif)$/.test(f.ext)?`<img src="${esc(f.url)}" alt="" loading="lazy">`:''}<span>Abrir</span></a></div></li>`;
+const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?` en <a class="ir" href="#${esc(f.sub||f.top)}">${esc(lugar(f))}</a>`:''}</p>${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${f.ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}</div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(f.url+(h?.pag&&f.ext==='pdf'?'#page='+(h.pag.i+1):''))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}">${/^(png|jpe?g|webp|gif)$/.test(f.ext)?`<img src="${esc(f.url)}" alt="" loading="lazy">`:''}<span>Abrir</span></a></div></li>`;
 const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>x.name.localeCompare(y.name,'es',{numeric:true})).map(f=>row(f,w)).join('')}</ul>`;
 function draw(){
   const v=$('view'),words=norm($('q').value).split(/[^a-z0-9.,/-]+/).filter(w=>/[a-z0-9]/.test(w));
   if(words.length){
     const gs=words.map(variantes),hit=files.map(f=>({f,h:hallar(f,gs)})).filter(x=>x.h).sort((x,y)=>y.h.pts-x.h.pts||x.f.name.localeCompare(y.f.name,'es',{numeric:true}));
-    v.innerHTML=`<div class="bar"><h2>${hit.length===1?'1 resultado':hit.length+' resultados'}</h2></div>`+(hit.length?`<ul class="list">${hit.map(x=>row(x.f,true,x.h)).join('')}</ul>`:'<div class="empty"><p>Nada coincide. Prueba con menos palabras, o con la marca o la referencia.</p></div>');
+    const carp=[...dirs.values()].flatMap(d=>[{id:d.id,t:d.name},...[...d.subs.values()].map(x=>({id:x.id,t:d.name+' / '+x.name,s:x.name}))]).filter(c=>gs.every(g=>g.some(w=>norm(c.t).includes(w)))&&(!c.s||gs.some(g=>g.some(w=>norm(c.s).includes(w)))));
+    const chips=carp.length?`<nav class="chips" aria-label="Carpetas que coinciden">${carp.map(c=>`<a href="#${esc(c.id)}">Carpeta ${esc(c.t)} (${en(c.id).length})</a>`).join('')}</nav>`:'';
+    v.innerHTML=chips+`<div class="bar"><h2>${hit.length===1?'1 archivo':hit.length+' archivos'}</h2></div>`+(hit.length?`<ul class="list">${hit.map(x=>row(x.f,true,x.h)).join('')}</ul>`:`<div class="empty"><p>${carp.length?'La carpeta existe, pero ningún archivo coincide.':'Nada coincide. Prueba con menos palabras, o con la marca o la referencia.'}</p></div>`);
     return}
   const r=buscar(location.hash.slice(1));
   if(!r){v.innerHTML=`<div class="grid">${[...dirs.values()].map(d=>`<a class="fold" href="#${esc(d.id)}">${svg(d.id)}<b>${esc(d.name)}</b><small>${d.subs.size?esc([...d.subs.values()].map(x=>x.name).join(', '))+'<br>':''}${many(en(d.id).length)}</small></a>`).join('')}</div>`;return}
@@ -118,6 +120,7 @@ function draw(){
   ${own.length?list(own,f===top&&top.subs.size):`<div class="empty"><p>Todavía no hay archivos en ${esc(f.name)}.</p></div>`}
   <p class="add"><a href="${esc(subir(f.dir))}" target="_blank" rel="noopener">Subir archivos a ${esc(f.name)}</a> (con la cuenta de GitHub del administrador)</p>`}
 $('q').oninput=draw;
+$('view').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&$('q').value){$('q').value='';if(a.hash===location.hash)draw()}});
 addEventListener('hashchange',()=>{$('q').value='';draw();scrollTo(0,0)});
 Promise.all([fetch('archivos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('indice.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([l,ind])=>{
   for(const p of l){const x=p.replace(/^\/?archivos\//,'').split('/');if(x.length<2)continue;
