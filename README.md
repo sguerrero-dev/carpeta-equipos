@@ -1,14 +1,20 @@
 # Carpeta de equipos
 
-Página de Salva Energy con los archivos de equipos solares por carpetas. Abre directo, sin iniciar sesión.
+App web de Salva Energy para guardar y buscar archivos de equipos solares por carpetas.
 
-## Agregar archivos
-Entra a la carpeta dentro de `archivos/`, por ejemplo `archivos/Inversores/Híbrido`, y usa **Add file → Upload files**. En uno o dos minutos salen en la página. El nombre del archivo es lo que se ve y lo que encuentra el buscador: mejor `GoodWe GW50K-ET ficha técnica.pdf` que `ficha1.pdf`.
+- `index.html`: la app.
+- `sharepoint.js`: inicio de sesión con Microsoft 365, archivos y lectura del contenido.
 
-- Máximo 25 MB por archivo desde la web de GitHub.
-- Para crear una carpeta nueva, arrástrala con sus archivos dentro de `archivos/`.
+## Dónde se guarda
+En SharePoint, en el sitio donde están las demás listas de la app:
+
+- Biblioteca **Carpeta Equipos Archivos**: los archivos, en carpetas reales. Una carpeta nueva creada allí sale sola en la app.
+- Lista **Carpeta Equipos**: las palabras de cada archivo, para el buscador. No hay que editarla; si se borra una fila, la app vuelve a leer ese archivo.
+
+El repositorio no contiene archivos ni datos. Entran las cuentas de la empresa con permiso en esa biblioteca, normalmente sin escribir nada, con la sesión de Microsoft abierta en el navegador.
 
 ## Buscador
-Al subir un archivo, la acción **Leer archivos para el buscador** extrae sus palabras (PDF, Word, Excel, PowerPoint, texto e imágenes; los PDF escaneados se leen con OCR, hasta 40 páginas) y las guarda en `indice.json`. Tarda unos minutos; mientras tanto se encuentra por nombre y carpeta. Los equivalentes español-inglés están en `IGUAL`, en `index.html`.
+Al subir un archivo, el navegador lee su contenido (PDF, Word, Excel, PowerPoint, texto e imágenes; hasta 15 páginas escaneadas por PDF). Los archivos puestos directo en SharePoint se leen la próxima vez que alguien con permiso de edición abra la app. Los equivalentes español-inglés están en `IGUAL`, en `index.html`.
 
-Este repositorio es público: no subas precios, contratos ni datos de clientes.
+## Conexión
+App en Entra ID: `Generador de preventas solares`, permiso delegado `Sites.ReadWrite.All` con consentimiento de administrador. El inicio de sesión usa la dirección de retorno de `generador-preventas/auth.html`; si ese repositorio se elimina, hay que registrar otra y cambiarla en `sharepoint.js`.

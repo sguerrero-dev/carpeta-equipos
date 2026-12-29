@@ -32,13 +32,16 @@ h1{margin:0;font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:800}
 .find svg{position:absolute;right:16px;top:15px;pointer-events:none}
 #q{min-height:54px;padding-right:52px;border:2px solid var(--act);border-radius:14px}
 #q::-webkit-search-cancel-button{display:none}
+#est{margin:0;color:var(--mut);font-size:15px}
+.up{margin-top:18px;padding:16px;border:2px dashed var(--line);border-radius:14px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;color:var(--mut);font-size:15px}.up label{display:inline-flex;align-items:center;cursor:pointer;font-size:16px}.up input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}.up:focus-within{outline:3px solid var(--act)}
 #msg{margin:0;padding:10px 14px;border-radius:10px;border:1px solid var(--bad);color:var(--bad)}
 </style>
 <header>
   <div class="logo" role="img" aria-label="Salva Energy"></div>
   <h1>Carpeta</h1>
   <div class="find"><input id="q" type="search" placeholder="Buscar en nombres y dentro de los PDF…" aria-label="Buscar en todas las carpetas" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg><ul class="sug" id="sug" role="listbox" aria-label="Sugerencias" hidden></ul></div>
-  <p id="msg" role="status" hidden></p>
+  <p id="msg" role="alert" hidden></p>
+  <p id="est" role="status" hidden></p>
 </header>
 <style>
 main{padding-block:22px 64px}
@@ -66,14 +69,15 @@ main{padding-block:22px 64px}
 .empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.ir,.add a{color:var(--act);font-weight:600}
 </style>
 <main id="view"><p>Abriendo las carpetas…</p></main>
+<script src="sharepoint.js"></script>
 <script>
 {
+const A=window.almacen;
 const $=i=>document.getElementById(i);
-const REPO='https://github.com/sguerrero-dev/carpeta-equipos';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-// Carpetas fijas. Si en el repositorio aparece otra dentro de archivos/, sale sola.
+// Carpetas fijas. Si en la biblioteca de SharePoint aparece otra, sale sola.
 const BASE=[['Inversores',['Híbrido','On grid']],['Paneles',[]],['Tableros',[]],['Protecciones',['AC','DC','DPS']],['Cables',['Cable solar','Cable AWG']],['Baterías',['Alta tensión','Baja tensión']],['Estructura',[]]];
 const ICON={
 inversores:'<rect x="9" y="5" width="30" height="36" rx="4"/><rect x="15" y="11" width="18" height="9" rx="1"/><path d="M15 31c3-6 6-6 9 0s6 6 9 0M17 41v4M31 41v4"/>',
@@ -84,7 +88,7 @@ cables:'<path d="M5 34c12 0 10-20 22-20h5M5 41c17 0 15-20 27-20"/><rect x="32" y
 baterias:'<rect x="5" y="13" width="38" height="27" rx="3"/><path d="M12 13V8h6v5M30 13V8h6v5M12 26h8M28 26h8M32 22v8"/>',
 estructura:'<path d="M4 30L42 10M12 26v17M36 13v30M12 43l24-22M6 43h36"/>'};
 const svg=id=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[id]||'<path d="M5 12h14l4 5h20v23H5z"/>'}</svg>`;
-let dirs=new Map(),files=[];
+let dirs=new Map(),files=[],cerrado=false,ind=new Map();
 const meter=(a,b)=>{a=a.normalize('NFC');const k=slug(a);if(!dirs.has(k))dirs.set(k,{id:k,name:a,dir:a,subs:new Map()});const d=dirs.get(k);
   if(b){b=b.normalize('NFC');const q=k+'-'+slug(b);if(!d.subs.has(q))d.subs.set(q,{id:q,name:b,dir:d.dir+'/'+b});return q}return k};
 BASE.forEach(([a,l])=>{meter(a);l.forEach(b=>meter(a,b))});
@@ -92,7 +96,6 @@ const buscar=id=>{for(const d of dirs.values()){if(d.id===id)return[d,d];if(d.su
 const en=id=>files.filter(f=>f.top===id||f.sub===id);
 const many=n=>n===1?'1 archivo':n+' archivos';
 const lugar=f=>{const d=dirs.get(f.top),s=d.subs.get(f.sub);return d.name+(s?' / '+s.name:'')};
-const subir=dir=>REPO+'/upload/main/archivos/'+encodeURI(dir);
 // Las fichas suelen venir en inglés: buscar una palabra también busca sus equivalentes.
 const IGUAL=['inversor inverter','hibrido hybrid','bateria battery batteries acumulador','panel modulo module','potencia power','voltaje tension voltage','corriente current amperaje','eficiencia efficiency rendimiento','garantia warranty','peso weight','dimensiones dimensions medidas','temperatura temperature','trifasico trifasica three-phase','monofasico monofasica single-phase','red grid','proteccion protection','breaker interruptor','dps spd surge sobretension','estructura mounting structure soporte','cable conductor wire','tablero switchboard panelboard gabinete','ficha datasheet','manual guia guide','certificado certificate certificacion','instalacion installation','carga charge charging','descarga discharge','capacidad capacity','litio lithium lifepo4','frecuencia frequency','entrada input','salida output','aislamiento insulation','cobre copper','aluminio aluminum aluminium','medidor meter','fusible fuse','conector connector mc4'].map(l=>l.split(' '));
 const variantes=w=>{const r=[w];if(w.length>3)for(const g of IGUAL)if(g.some(x=>x===w||x+'s'===w||x+'es'===w||(w.length>4&&x.startsWith(w))))r.push(...g);return[...new Set(r)]};
@@ -106,9 +109,10 @@ function hallar(f,gs){
     if(!ok)return null;
     pag??=ok}
   return{pts,pag}}
-const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?` en <a class="ir" href="#${esc(f.sub||f.top)}">${esc(lugar(f))}</a>`:''}</p>${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${f.ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}</div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(f.url+(h?.pag&&f.ext==='pdf'?'#page='+(h.pag.i+1):''))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}">${/^(png|jpe?g|webp|gif)$/.test(f.ext)?`<img src="${esc(f.url)}" alt="" loading="lazy">`:''}<span>Abrir</span></a></div></li>`;
+const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?` en <a class="ir" href="#${esc(f.sub||f.top)}">${esc(lugar(f))}</a>`:''}</p>${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${f.ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}</div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(/^https:\/\//.test(f.url)?f.url:'#')}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}"><span>Abrir</span></a>${w?'':`<button class="btn bad" data-del="${esc(f.id)}" aria-label="Eliminar ${esc(f.name)}">Eliminar</button>`}</div></li>`;
 const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>x.name.localeCompare(y.name,'es',{numeric:true})).map(f=>row(f,w)).join('')}</ul>`;
 function draw(){
+  if(cerrado)return;
   const v=$('view'),words=norm($('q').value).split(/[^a-z0-9.,/-]+/).filter(w=>/[a-z0-9]/.test(w));
   if(words.length){
     const gs=words.map(variantes),hit=files.map(f=>({f,h:hallar(f,gs)})).filter(x=>x.h).sort((x,y)=>y.h.pts-x.h.pts||x.f.name.localeCompare(y.f.name,'es',{numeric:true}));
@@ -122,7 +126,7 @@ function draw(){
   v.innerHTML=`<div class="bar"><a href="#inicio">Todas las carpetas</a><h2>${esc(top.name)}</h2></div>
   ${top.subs.size?`<nav class="chips" aria-label="Subcarpetas"><a href="#${esc(top.id)}"${f===top?' aria-current="page"':''}>Todo</a>${[...top.subs.values()].map(k=>`<a href="#${esc(k.id)}"${k===f?' aria-current="page"':''}>${esc(k.name)} (${en(k.id).length})</a>`).join('')}</nav>`:''}
   ${own.length?list(own,f===top&&top.subs.size):`<div class="empty"><p>Todavía no hay archivos en ${esc(f.name)}.</p></div>`}
-  <p class="add"><a href="${esc(subir(f.dir))}" target="_blank" rel="noopener">Subir archivos a ${esc(f.name)}</a> (con la cuenta de GitHub del administrador)</p>`}
+  <div class="up" id="up"><label class="btn pri" for="nuevos">Subir archivos a ${esc(f.name)}</label><input id="nuevos" type="file" multiple data-dir="${esc(f.dir)}"><span>o arrástralos aquí. PDF, Word, Excel o fotos.</span></div>`}
 // Sugerencias mientras se escribe: carpetas, archivos y palabras que sí están en los archivos
 const TILDE={hibrido:'híbrido',hibridos:'híbridos',bateria:'batería',baterias:'baterías',modulo:'módulo',modulos:'módulos',tension:'tensión',garantia:'garantía',trifasico:'trifásico',monofasico:'monofásico',proteccion:'protección',instalacion:'instalación',certificacion:'certificación',maxima:'máxima',maximo:'máximo',minima:'mínima',minimo:'mínimo',tecnica:'técnica',tecnico:'técnico',energia:'energía',electrica:'eléctrica',electrico:'eléctrico',conexion:'conexión',guia:'guía',numero:'número',anos:'años',ano:'año'};
 let voc=null,sug=[],sel=-1;
@@ -168,11 +172,49 @@ $('q').onkeydown=e=>{
   else if(e.key==='Escape')cerrar()};
 $('view').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&$('q').value){$('q').value='';if(a.hash===location.hash)draw()}});
 addEventListener('hashchange',()=>{$('q').value='';draw();scrollTo(0,0)});
-Promise.all([fetch('archivos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('indice.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([l,ind])=>{
-  for(const p of l){const x=p.replace(/^\/?archivos\//,'').split('/');if(x.length<2)continue;
-    const file=x[x.length-1],sub=x.length>2?meter(x[0],x[1]):'',m=file.match(/^(.*)\.([^.]+)$/);
-    files.push({pags:ind[p.replace(/^\//,'').normalize('NFC')]?.p||[],top:meter(x[0]),sub,name:(m?m[1]:file).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:['archivos',...x].map(encodeURIComponent).join('/')})}
-  voc=null;draw();if(document.activeElement===$('q'))sugerir()}).catch(()=>{draw();$('msg').textContent='No se pudo cargar la lista de archivos. Recarga la página.';$('msg').hidden=false});
+const decir=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+const estado=t=>{$('est').textContent=t||'';$('est').hidden=!t};
+const why=e=>e?.status===403||e?.status===401?'Tu cuenta no tiene permiso en la biblioteca de Carpeta en SharePoint.':/Auth/.test(e?.name)?'Se venció la sesión de Microsoft. Recarga la página.':'No se pudo completar. Revisa la conexión e intenta de nuevo.';
+function nuevo(a){const x=a.ruta,m=a.nombre.match(/^(.*)\.([^.]+)$/);
+  return{id:a.id,a,top:meter(x[0]||'Sin carpeta'),sub:x[1]?meter(x[0],x[1]):'',name:(m?m[1]:a.nombre).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:a.url,pags:ind.get(a.id)?.p||[]}}
+async function cargar(){
+  const r=await A.archivos();
+  for(const c of r.carpetas)meter(c[0],c[1]);
+  files=r.archivos.map(nuevo);voc=null;listo=true;draw()}
+let leyendo=false,listo=false;
+// Lee los archivos que aún no están en el buscador, también los que se suben directo en SharePoint
+async function ponerAlDia(){
+  if(leyendo)return;leyendo=true;const malos=new Set();
+  for(;;){const f=files.find(f=>!malos.has(f.id)&&ind.get(f.id)?.v!==f.a.v.slice(0,250));if(!f)break;
+    const faltan=files.filter(f=>!malos.has(f.id)&&ind.get(f.id)?.v!==f.a.v.slice(0,250)).length;
+    estado(`Leyendo ${f.name} para el buscador (${faltan===1?'falta 1 archivo':'faltan '+faltan+' archivos'})`);
+    try{const{p,fila}=await A.indexar(f.a,ind.get(f.id)?.fila);ind.set(f.id,{fila,v:f.a.v.slice(0,250),p});f.pags=p;voc=null}catch(e){malos.add(f.id)}}
+  leyendo=false;estado('')}
+async function subirTodos(lista,dir){
+  const mal=[];
+  for(const x of lista){
+    if(x.size>100*1048576){mal.push(x.name+' pesa más de 100 MB');continue}
+    estado('Subiendo '+x.name+'…');
+    try{files.push(nuevo(await A.subir(dir.split('/'),x)));voc=null;draw()}catch(e){mal.push(x.name+': '+why(e))}}
+  estado('');decir(mal.join('. '));ponerAlDia()}
+$('view').addEventListener('change',e=>{if(e.target.id==='nuevos'){const l=[...e.target.files],d=e.target.dataset.dir;e.target.value='';decir('');subirTodos(l,d)}});
+$('view').addEventListener('dragover',e=>{if(e.target.closest('#up'))e.preventDefault()});
+$('view').addEventListener('drop',e=>{if(e.target.closest('#up')){e.preventDefault();decir('');subirTodos([...e.dataTransfer.files],$('nuevos').dataset.dir)}});
+$('view').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Eliminar'}},4000);return}
+  b.disabled=true;const id=b.dataset.del;
+  try{await A.borrar(id,ind.get(id)?.fila);files=files.filter(f=>f.id!==id);voc=null;draw()}catch(x){decir(why(x));b.disabled=false}});
+function puerta(){
+  cerrado=true;$('view').innerHTML='<div class="empty"><p style="margin-bottom:14px">Entra con tu correo de Salva Energy para ver las carpetas.</p><button class="btn pri" id="bIn">Entrar con Microsoft</button></div>';
+  if(A.porAprobar())decir('Falta que el administrador de Microsoft 365 apruebe esta app para la empresa.');
+  $('bIn').onclick=async()=>{try{await A.entrar();cerrado=false;decir('');iniciar()}catch(e){decir('No se completó el inicio de sesión. Si no se abrió la ventana, permite las ventanas emergentes e intenta de nuevo.')}}}
+async function iniciar(){
+  try{if(!await A.sesion())return puerta()}catch(e){decir('No cargó el inicio de sesión de Microsoft. Revisa la conexión y recarga la página.');return}
+  try{await cargar();
+    ind=await A.indice();files.forEach(f=>f.pags=ind.get(f.id)?.p||[]);voc=null;if($('q').value)draw();
+    ponerAlDia()}
+  catch(e){if(/Auth/.test(e?.name))return puerta();if(!listo)draw();decir(why(e))}}
+iniciar();
 }
 </script>
 </body>
