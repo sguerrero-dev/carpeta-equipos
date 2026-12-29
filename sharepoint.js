@@ -35,13 +35,14 @@ async function graph(path,opt={}){
 async function lista(id){sitio??=(await graph(SITIO)).id;return'/sites/'+sitio+'/lists/'+id}
 async function todo(u){const l=[];while(u){const r=await graph(u);l.push(...r.value);u=r['@odata.nextLink']}return l}
 
+const marca=i=>'3|'+(i.cTag||i.eTag||'');
 async function archivos(){
   const l=await todo(await lista(BIB)+'/drive/root/delta'),m=new Map();
   for(const i of l)m.set(i.id,i); // en delta manda la última aparición
   const ruta=i=>{const r=[];let p=m.get(i.parentReference?.id);while(p&&!p.root){r.unshift(p.name);p=m.get(p.parentReference?.id)}return r};
   const vivos=[...m.values()].filter(i=>!i.deleted&&!i.root);
   return{carpetas:vivos.filter(i=>i.folder).map(i=>[...ruta(i),i.name]),
-    archivos:vivos.filter(i=>i.file).map(i=>({id:i.id,nombre:i.name,ruta:ruta(i),url:i.webUrl,v:i.cTag||i.eTag||''}))}}
+    archivos:vivos.filter(i=>i.file).map(i=>({id:i.id,nombre:i.name,ruta:ruta(i),url:i.webUrl,v:marca(i)}))}}
 async function indice(){
   const m=new Map();
   for(const i of await todo(await lista(IND)+'/items?$expand=fields($select=Clave,Carpeta,Notas)&$top=200')){
@@ -54,11 +55,57 @@ function palabras(t){
   t=t.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u00ad]/g,'').replace(/([a-z0-9])-\n\s*([a-z0-9])/g,'$1$2');
   const p=t.match(/[a-z0-9]+(?:[.,/-][a-z0-9]+)*/g)||[];
   for(const x of t.matchAll(/(\d+(?:[.,]\d+)?)\s+(kwp|kwh|kw|wp|wh|w|kva|va|kv|v|ma|ah|a|mm2|mm|awg|hz|kg)\b/g))p.push(x[1]+x[2]);
-  return p.filter(w=>w.length>1&&w.length<41)}
+  return p.filter(w=>w.length<41)}
 let ocrW=null;
 async function ocr(img){
   ocrW??=(async()=>{await lib('tesseract.js@5.1.1/dist/tesseract.min.js');return Tesseract.createWorker(['spa','eng'])})();
   try{return(await(await ocrW).recognize(img)).data.text}catch(e){ocrW=null;return''}}
+// Formatos de Office de antes de 2007 (binarios, dentro de un contenedor OLE)
+const w1252=new TextDecoder('windows-1252'),u16=new TextDecoder('utf-16le');
+async function antiguo(u,ext){
+  if(u[0]!==0xd0){ // en realidad es RTF, HTML o texto con otra extensión
+    return w1252.decode(u).replace(/\\'([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/\\[a-z]+-?\d* ?|[{}]/gi,' ').replace(/<[^>]+>/g,' ')}
+  await lib('cfb@1.2.2/dist/cfb.min.js');
+  const o=CFB.read(u,{type:'array'}),parte=(...n)=>{for(const x of n){const e=CFB.find(o,x);if(e?.content?.length)return Uint8Array.from(e.content)}return new Uint8Array()};
+  const vista=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+  if(ext[0]==='d')return doc(parte('WordDocument'),parte,vista);
+  return ext[0]==='x'?xls(parte('Workbook','Book'),vista):ppt(parte('PowerPoint Document'),vista)}
+function doc(b,parte,vista){
+  const v=vista(b),t=parte(v.getUint16(10,true)&0x200?'1Table':'0Table'),x=vista(t);let i=v.getUint32(0x1a2,true),r='';
+  while(t[i]===1)i+=3+x.getUint16(i+1,true);
+  if(t[i]!==2)return'';
+  const n=(x.getUint32(i+1,true)-4)/12,cp=i+5;
+  for(let k=0;k<n;k++){const lon=x.getUint32(cp+4*k+4,true)-x.getUint32(cp+4*k,true),fc=x.getUint32(cp+4*(n+1)+8*k+2,true),en=fc&0x3fffffff;
+    r+=fc&0x40000000?w1252.decode(b.subarray(en/2,en/2+lon)):u16.decode(b.subarray(en,en+lon*2))}
+  return r.replace(/[\x00-\x1f]/g,' ')}
+function xls(b,vista){
+  const v=vista(b),r=[];let k=0;const num=x=>{if(k++<5000)r.push(String(+x.toFixed(4)))};
+  const rk=o=>{const c=v.getInt32(o,true);let x;if(c&2)x=c>>2;else{const d=new DataView(new ArrayBuffer(8));d.setInt32(4,c&~3,true);x=d.getFloat64(0,true)}num(c&1?x/100:x)};
+  const cad=(o,n,alto)=>alto?u16.decode(b.subarray(o,o+2*n)):w1252.decode(b.subarray(o,o+n));
+  for(let i=0;i+4<=b.length;){
+    const id=v.getUint16(i,true),l=v.getUint16(i+2,true),d=i+4;let sig=d+l;
+    if(id===0x203)num(v.getFloat64(d+6,true));else if(id===0x27e)rk(d+6);
+    else if(id===0xbd)for(let j=d+6;j<d+l-2;j+=6)rk(j);
+    else if(id===0x85)r.push(cad(d+8,b[d+6],b[d+7]&1));
+    else if(id===0x204||id===0x207){const h=id===0x204?6:0;r.push(cad(d+h+3,v.getUint16(d+h,true),b[d+h+2]&1))}
+    else if(id===0xfc){ // tabla de textos: puede seguir en registros CONTINUE
+      const seg=[[d,d+l]];while(sig+4<=b.length&&v.getUint16(sig,true)===0x3c){const m=v.getUint16(sig+2,true);seg.push([sig+4,sig+4+m]);sig+=4+m}
+      let g=0,q=d+8;const salta=n=>{while(n>0&&g<seg.length){const c=Math.min(n,seg[g][1]-q);q+=c;n-=c;if(q>=seg[g][1]&&n>0){if(++g<seg.length)q=seg[g][0];else return}}};
+      for(let t=v.getUint32(d+4,true);t>0;t--){
+        if(q>=seg[g][1]){if(++g>=seg.length)break;q=seg[g][0]}
+        let n=v.getUint16(q,true),f=b[q+2];q+=3;let cola=0;if(f&8){cola+=4*v.getUint16(q,true);q+=2}if(f&4){cola+=v.getUint32(q,true);q+=4}
+        let tx='',alto=f&1;
+        while(n>0){const hay=(seg[g][1]-q)>>(alto?1:0),c=Math.min(n,hay);tx+=cad(q,c,alto);q+=alto?c*2:c;n-=c;if(n>0){if(++g>=seg.length)break;q=seg[g][0];alto=b[q++]&1}}
+        r.push(tx);if(g>=seg.length)break;salta(cola)}}
+    i=sig}
+  return r.join(' ')}
+function ppt(b,vista){
+  const v=vista(b),r=[];
+  for(let i=0;i+8<=b.length;){const t=v.getUint16(i+2,true),l=v.getUint32(i+4,true),d=i+8;
+    if((b[i]&15)===15){i=d;continue}
+    if(t===0xfa0||t===0xfba)r.push(u16.decode(b.subarray(d,d+l)));else if(t===0xfa8)r.push(w1252.decode(b.subarray(d,d+l)));
+    i=d+l}
+  return r.join(' ')}
 async function leer(nombre,blob){
   const ext=nombre.split('.').pop().toLowerCase();
   if(ext==='pdf'){
@@ -72,13 +119,23 @@ async function leer(nombre,blob){
         await g.render({canvasContext:c.getContext('2d'),viewport:w}).promise;t+=' '+await ocr(c)}
       r.push(t);g.cleanup()}
     d.destroy();return r}
-  if(['docx','xlsx','pptx'].includes(ext)){
+  if(/^(doc|xls|ppt)[xm]$|^dotx$|^xltx$/.test(ext)){
     await lib('jszip@3.10.1/dist/jszip.min.js');
-    const z=await JSZip.loadAsync(blob);let t='';
-    for(const n of Object.keys(z.files))if(/^(word\/document|xl\/sharedStrings|ppt\/slides\/slide\d+)\.xml$/.test(n)){
-      const x=(await z.file(n).async('string')).replace(/<\/(w:p|a:p|si)>/g,' $&');
-      t+=' '+new DOMParser().parseFromString(x,'text/xml').documentElement.textContent}
+    const z=await JSZip.loadAsync(blob),n=Object.keys(z.files),xml=async f=>new DOMParser().parseFromString((await z.file(f).async('string')).replace(/<\/(w:p|a:p|si|is|c|row)>|<w:(tab|br|cr)\b[^>]*\/>/g,' $&'),'text/xml');
+    let t='';
+    // Word (cuerpo, encabezados, pies y notas), PowerPoint, comentarios, gráficos y textos de Excel
+    for(const f of n)if(/^(word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)|xl\/(sharedStrings|comments\d+|drawings\/drawing\d+)|ppt\/(slides\/slide|notesSlides\/notesSlide)\d+)\.xml$/.test(f))t+=' '+(await xml(f)).documentElement.textContent;
+    // Excel: nombres de las hojas, textos escritos en la celda y números
+    if(n.includes('xl/workbook.xml'))for(const h of(await xml('xl/workbook.xml')).getElementsByTagNameNS('*','sheet'))t+=' '+h.getAttribute('name');
+    for(const f of n)if(/^xl\/worksheets\/sheet\d+\.xml$/.test(f)){
+      let k=0;for(const c of(await xml(f)).getElementsByTagNameNS('*','c')){const q=c.getAttribute('t');if(q==='s')continue;
+        const v=c.getElementsByTagNameNS('*',q==='inlineStr'?'t':'v')[0]?.textContent;
+        if(v&&(q||(v.length<9&&k++<5000)))t+=' '+v}}
+    // Imágenes pegadas en el documento (una ficha escaneada dentro de un Word, por ejemplo)
+    for(const f of n.filter(f=>/^(word|xl|ppt)\/media\/.+\.(png|jpe?g)$/i.test(f)).slice(0,10)){
+      const i=await z.file(f).async('blob');if(i.size>15000)t+=' '+await ocr(i)}
     return[t]}
+  if(/^(doc|xls|ppt|dot|xlt)$/.test(ext))return[await antiguo(new Uint8Array(await blob.arrayBuffer()),ext)];
   if(['txt','csv','md'].includes(ext))return[await blob.text()];
   if(['png','jpg','jpeg','webp'].includes(ext))return[await ocr(blob)];
   return[]}
@@ -94,7 +151,7 @@ async function indexar(a,fila,blob){
 async function subir(ruta,f){
   const n=f.name.normalize('NFC').replace(/["*:<>?/\\|#%]/g,'-').replace(/^[~.\s]+|[.\s]+$/g,'')||'archivo';
   const i=await graph(await lista(BIB)+'/drive/root:/'+[...ruta,n].map(encodeURIComponent).join('/')+':/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
-  return{id:i.id,nombre:i.name,ruta,url:i.webUrl,v:i.cTag||i.eTag||''}}
+  return{id:i.id,nombre:i.name,ruta,url:i.webUrl,v:marca(i)}}
 async function borrar(id,fila){
   await graph(await lista(BIB)+'/drive/items/'+id,{method:'DELETE'});
   if(fila)await graph(await lista(IND)+'/items/'+fila,{method:'DELETE'}).catch(()=>{})}

@@ -39,7 +39,7 @@ h1{margin:0;font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:800}
 <header>
   <div class="logo" role="img" aria-label="Salva Energy"></div>
   <h1>Carpeta</h1>
-  <div class="find"><input id="q" type="search" placeholder="Buscar en nombres y dentro de los PDF…" aria-label="Buscar en todas las carpetas" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg><ul class="sug" id="sug" role="listbox" aria-label="Sugerencias" hidden></ul></div>
+  <div class="find"><input id="q" type="search" placeholder="Buscar en PDF, Word, Excel, carpetas…" aria-label="Buscar en todas las carpetas" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg><ul class="sug" id="sug" role="listbox" aria-label="Sugerencias" hidden></ul></div>
   <p id="msg" role="alert" hidden></p>
   <p id="est" role="status" hidden></p>
 </header>
@@ -69,7 +69,7 @@ main{padding-block:22px 64px}
 .empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.ir,.add a{color:var(--act);font-weight:600}
 </style>
 <main id="view"><p>Abriendo las carpetas…</p></main>
-<script src="sharepoint.js"></script>
+<script src="sharepoint.js?v=3"></script>
 <script>
 {
 const A=window.almacen;
@@ -98,6 +98,7 @@ const many=n=>n===1?'1 archivo':n+' archivos';
 const lugar=f=>{const d=dirs.get(f.top),s=d.subs.get(f.sub);return d.name+(s?' / '+s.name:'')};
 // Las fichas suelen venir en inglés: buscar una palabra también busca sus equivalentes.
 const IGUAL=['inversor inverter','hibrido hybrid','bateria battery batteries acumulador','panel modulo module','potencia power','voltaje tension voltage','corriente current amperaje','eficiencia efficiency rendimiento','garantia warranty','peso weight','dimensiones dimensions medidas','temperatura temperature','trifasico trifasica three-phase','monofasico monofasica single-phase','red grid','proteccion protection','breaker interruptor','dps spd surge sobretension','estructura mounting structure soporte','cable conductor wire','tablero switchboard panelboard gabinete','ficha datasheet','manual guia guide','certificado certificate certificacion','instalacion installation','carga charge charging','descarga discharge','capacidad capacity','litio lithium lifepo4','frecuencia frequency','entrada input','salida output','aislamiento insulation','cobre copper','aluminio aluminum aluminium','medidor meter','fusible fuse','conector connector mc4'].map(l=>l.split(' '));
+const VACIAS=new Set('de del la las el los un una y o con para por en al que'.split(' '));
 const variantes=w=>{const r=[w];if(w.length>3)for(const g of IGUAL)if(g.some(x=>x===w||x+'s'===w||x+'es'===w||(w.length>4&&x.startsWith(w))))r.push(...g);return[...new Set(r)]};
 // Devuelve null si falta alguna palabra; si está, cuántas salen en el nombre y dónde aparece la primera del contenido
 function hallar(f,gs){
@@ -113,7 +114,7 @@ const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase()
 const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>x.name.localeCompare(y.name,'es',{numeric:true})).map(f=>row(f,w)).join('')}</ul>`;
 function draw(){
   if(cerrado)return;
-  const v=$('view'),words=norm($('q').value).split(/[^a-z0-9.,/-]+/).filter(w=>/[a-z0-9]/.test(w));
+  const v=$('view'),words=norm($('q').value).split(/[^a-z0-9.,/-]+/).filter((w,i,l)=>/[a-z0-9]/.test(w)&&(!VACIAS.has(w)||l.length===1));
   if(words.length){
     const gs=words.map(variantes),hit=files.map(f=>({f,h:hallar(f,gs)})).filter(x=>x.h).sort((x,y)=>y.h.pts-x.h.pts||x.f.name.localeCompare(y.f.name,'es',{numeric:true}));
     const carp=[...dirs.values()].flatMap(d=>[{id:d.id,t:d.name},...[...d.subs.values()].map(x=>({id:x.id,t:d.name+' / '+x.name,s:x.name}))]).filter(c=>gs.every(g=>g.some(w=>norm(c.t).includes(w)))&&(!c.s||gs.some(g=>g.some(w=>norm(c.s).includes(w)))));
