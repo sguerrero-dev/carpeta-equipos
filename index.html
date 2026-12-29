@@ -129,6 +129,8 @@ let voc=null,sug=[],sel=-1;
 function vocabulario(){
   const m=new Map(),pon=(w,i,t)=>{if(w.length<3||w.length>30||!/[a-z]/.test(w))return;let x=m.get(w);if(!x)m.set(w,x={t:TILDE[w]||w,f:new Set()});if(t&&/[^\x00-\x7f]/.test(t))x.t=t.toLowerCase();x.f.add(i)};
   files.forEach((f,i)=>{for(const p of f.pags)for(const w of p.split(' '))pon(w,i);for(const t of(f.name+' '+lugar(f)).normalize('NFC').split(/[\s/(),]+/))pon(norm(t),i,t)});
+  // si un archivo dice «warranty», también se sugiere «garantía»
+  for(const g of IGUAL){const u=new Set(g.flatMap(w=>[...(m.get(w)?.f||[])]));if(u.size)for(const w of g)if(w.length>2)m.set(w,{t:m.get(w)?.t||TILDE[w]||w,f:u})}
   return m}
 const lejos=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]};
 function sugerir(){
