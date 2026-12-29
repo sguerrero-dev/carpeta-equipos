@@ -35,7 +35,7 @@ async function graph(path,opt={}){
 async function lista(id){sitio??=(await graph(SITIO)).id;return'/sites/'+sitio+'/lists/'+id}
 async function todo(u){const l=[];while(u){const r=await graph(u);l.push(...r.value);u=r['@odata.nextLink']}return l}
 
-const marca=i=>'3|'+(i.cTag||i.eTag||'');
+const marca=i=>'4|'+(i.cTag||i.eTag||'').slice(0,200);
 async function archivos(){
   const l=await todo(await lista(BIB)+'/drive/root/delta'),m=new Map();
   for(const i of l)m.set(i.id,i); // en delta manda la última aparición
@@ -56,10 +56,26 @@ function palabras(t){
   const p=t.match(/[a-z0-9]+(?:[.,/-][a-z0-9]+)*/g)||[];
   for(const x of t.matchAll(/(\d+(?:[.,]\d+)?)\s+(kwp|kwh|kw|wp|wh|w|kva|va|kv|v|ma|ah|a|mm2|mm|awg|hz|kg)\b/g))p.push(x[1]+x[2]);
   return p.filter(w=>w.length<41)}
-let ocrW=null;
+// Varios lectores a la vez, según el equipo. Solo se guardan las palabras leídas con seguridad.
+let ocrS=null;const HILOS=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)>>1));
 async function ocr(img){
-  ocrW??=(async()=>{await lib('tesseract.js@5.1.1/dist/tesseract.min.js');return Tesseract.createWorker(['spa','eng'])})();
-  try{return(await(await ocrW).recognize(img)).data.text}catch(e){ocrW=null;return''}}
+  ocrS??=(async()=>{await lib('tesseract.js@5.1.1/dist/tesseract.min.js');const q=Tesseract.createScheduler();
+    for(let i=0;i<HILOS;i++)q.addWorker(await Tesseract.createWorker(['spa','eng']));return q})();
+  let q;try{q=await ocrS}catch(e){ocrS=null;throw e}
+  try{const d=(await q.addJob('recognize',img)).data;return(d.words||[]).filter(w=>w.confidence>55).map(w=>w.text).join(' ')}catch(e){return''}}
+async function abrirPdf(blob){
+  await lib('pdfjs-dist@3.11.174/build/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  return pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise}
+const textoPag=async g=>(await g.getTextContent()).items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');
+// ¿La página es un escaneo o trae imágenes grandes que puedan tener texto? (los logos repetidos no cuentan)
+async function conImagen(g,t){
+  if(t.replace(/\W/g,'').length<25)return true;
+  const o=await g.getOperatorList(),F=pdfjsLib.OPS;let px=0;
+  o.fnArray.forEach((f,i)=>{const x=o.argsArray[i];
+    if(f===F.paintImageXObject){if(!String(x[0]).startsWith('g_'))px+=x[1]*x[2]}
+    else if(f===F.paintInlineImageXObject||f===F.paintImageMaskXObject)px+=(x[0].width||0)*(x[0].height||0)});
+  return px>150000}
 // Formatos de Office de antes de 2007 (binarios, dentro de un contenedor OLE)
 const w1252=new TextDecoder('windows-1252'),u16=new TextDecoder('utf-16le');
 async function antiguo(u,ext){
@@ -109,15 +125,8 @@ function ppt(b,vista){
 async function leer(nombre,blob){
   const ext=nombre.split('.').pop().toLowerCase();
   if(ext==='pdf'){
-    await lib('pdfjs-dist@3.11.174/build/pdf.min.js');
-    pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-    const d=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise,r=[];let fotos=0;
-    for(let n=1;n<=d.numPages;n++){
-      const g=await d.getPage(n);let t=(await g.getTextContent()).items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');
-      if(t.replace(/\W/g,'').length<25&&fotos++<15){ // página escaneada: se lee la imagen
-        const w=g.getViewport({scale:2}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;
-        await g.render({canvasContext:c.getContext('2d'),viewport:w}).promise;t+=' '+await ocr(c)}
-      r.push(t);g.cleanup()}
+    const d=await abrirPdf(blob),r=[];
+    for(let n=1;n<=d.numPages;n++){const g=await d.getPage(n);r.push(await textoPag(g));g.cleanup()}
     d.destroy();return r}
   if(/^(doc|xls|ppt)[xm]$|^dotx$|^xltx$/.test(ext)){
     await lib('jszip@3.10.1/dist/jszip.min.js');
@@ -139,15 +148,40 @@ async function leer(nombre,blob){
   if(['txt','csv','md'].includes(ext))return[await blob.text()];
   if(['png','jpg','jpeg','webp'].includes(ext))return[await ocr(blob)];
   return[]}
-async function indexar(a,fila,blob){
-  if(!blob){const i=await graph(await lista(BIB)+'/drive/items/'+a.id);const r=await fetch(i['@microsoft.graph.downloadUrl']);if(!r.ok)throw new Error('descarga');blob=await r.blob()}
-  let pags=[];try{pags=await leer(a.nombre,blob)}catch(e){console.warn('No se pudo leer',a.nombre,e?.message)}
-  const ya=new Set(),p=pags.map(t=>[...new Set(palabras(t))].filter(w=>!ya.has(w)&&ya.add(w)).join(' '));
-  const f={Title:a.nombre.slice(0,250),Carpeta:a.v.slice(0,250),Ruta:a.ruta.join(' / ').slice(0,250),Notas:JSON.stringify(p)},h={'Content-Type':'application/json'};
+async function bajar(a){
+  const i=await graph(await lista(BIB)+'/drive/items/'+a.id),r=await fetch(i['@microsoft.graph.downloadUrl']);
+  if(!r.ok)throw new Error('descarga');return r.blob()}
+async function guardar(a,fila,v,p){
+  const f={Title:a.nombre.slice(0,250),Carpeta:v,Ruta:a.ruta.join(' / ').slice(0,250),Notas:JSON.stringify(p)},h={'Content-Type':'application/json'};
   try{if(fila)await graph(await lista(IND)+'/items/'+fila+'/fields',{method:'PATCH',headers:h,body:JSON.stringify(f)})
     ;else fila=(await graph(await lista(IND)+'/items',{method:'POST',headers:h,body:JSON.stringify({fields:{Clave:a.id,...f}})})).id}
   catch(e){console.warn('No se guardó el índice de',a.nombre,e?.message)} // otra persona pudo guardarlo a la vez
-  return{p,fila}}
+  return fila}
+// Estado de cada archivo: v = leído completo; v|oN = falta revisar imágenes desde la página N+1; otra cosa = sin leer
+const falta=(a,r)=>r?.v===a.v?'':r?.v?.startsWith(a.v+'|o')?'imagenes':'texto';
+const sumar=(p,n,ya,t)=>{const w=[...new Set(palabras(t))].filter(w=>!ya.has(w)&&ya.add(w));if(w.length)p[n]=((p[n]||'')+' '+w.join(' ')).trim();else p[n]??=''};
+// Primero el texto, que es rápido
+async function indexar(a,r){
+  let pags=[],bien=true;try{pags=await leer(a.nombre,await bajar(a))}catch(e){if(e.message==='descarga'||e.status)throw e;bien=false;console.warn('No se pudo leer',a.nombre,e?.message)}
+  const p=[],ya=new Set();pags.forEach((t,n)=>sumar(p,n,ya,t));
+  const v=bien&&/\.pdf$/i.test(a.nombre)?a.v+'|o0':a.v;
+  return{p,v,fila:await guardar(a,r?.fila,v,p)}}
+// Después las imágenes y páginas escaneadas de los PDF, sin límite de páginas. Guarda el avance por si se cierra la app.
+async function imagenes(a,r,avisa){
+  const d=await abrirPdf(await bajar(a)),p=[...r.p],ya=new Set(p.join(' ').split(' '));
+  let hecho=+r.v.split('|o').pop()||0,fila=r.fila,ult=Date.now(),cambio=false;
+  while(hecho<d.numPages){
+    const n0=hecho+1,n1=Math.min(d.numPages,hecho+HILOS);avisa(n0,d.numPages,{p,v:a.v+'|o'+hecho,fila});
+    await Promise.all(Array.from({length:n1-n0+1},async(_,k)=>{
+      const g=await d.getPage(n0+k);
+      if(await conImagen(g,await textoPag(g))){
+        const b=g.getViewport({scale:1}),w=g.getViewport({scale:Math.min(3,2600/Math.max(b.width,b.height))}),c=document.createElement('canvas');
+        c.width=w.width;c.height=w.height;await g.render({canvasContext:c.getContext('2d'),viewport:w}).promise;
+        sumar(p,n0+k-1,ya,await ocr(c));cambio=true;c.width=c.height=0}
+      g.cleanup()}));
+    hecho=n1;
+    if(cambio&&hecho<d.numPages&&Date.now()-ult>30000){fila=await guardar(a,fila,a.v+'|o'+hecho,p);ult=Date.now();cambio=false}}
+  d.destroy();return{p,v:a.v,fila:await guardar(a,fila,a.v,p)}}
 async function subir(ruta,f){
   const n=f.name.normalize('NFC').replace(/["*:<>?/\\|#%]/g,'-').replace(/^[~.\s]+|[.\s]+$/g,'')||'archivo';
   const i=await graph(await lista(BIB)+'/drive/root:/'+[...ruta,n].map(encodeURIComponent).join('/')+':/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
@@ -155,5 +189,5 @@ async function subir(ruta,f){
 async function borrar(id,fila){
   await graph(await lista(BIB)+'/drive/items/'+id,{method:'DELETE'});
   if(fila)await graph(await lista(IND)+'/items/'+fila,{method:'DELETE'}).catch(()=>{})}
-window.almacen={sesion,entrar,archivos,indice,indexar,subir,borrar,porAprobar:()=>motivo==='consent_required'};
+window.almacen={sesion,entrar,archivos,indice,falta,indexar,imagenes,subir,borrar,porAprobar:()=>motivo==='consent_required'};
 }

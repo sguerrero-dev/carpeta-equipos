@@ -69,7 +69,7 @@ main{padding-block:22px 64px}
 .empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.ir,.add a{color:var(--act);font-weight:600}
 </style>
 <main id="view"><p>Abriendo las carpetas…</p></main>
-<script src="sharepoint.js?v=3"></script>
+<script src="sharepoint.js?v=4"></script>
 <script>
 {
 const A=window.almacen;
@@ -101,12 +101,16 @@ const IGUAL=['inversor inverter','hibrido hybrid','bateria battery batteries acu
 const VACIAS=new Set('de del la las el los un una y o con para por en al que'.split(' '));
 const variantes=w=>{const r=[w];if(w.length>3)for(const g of IGUAL)if(g.some(x=>x===w||x+'s'===w||x+'es'===w||(w.length>4&&x.startsWith(w))))r.push(...g);return[...new Set(r)]};
 // Devuelve null si falta alguna palabra; si está, cuántas salen en el nombre y dónde aparece la primera del contenido
+const parecido=t=>t.replace(/[50182i]/g,c=>({5:'s',0:'o',1:'l',8:'b',2:'z',i:'l'})[c]);
 function hallar(f,gs){
   const n=norm(f.name+' '+f.ext+' '+lugar(f));let pts=0,pag=null;
   for(const g of gs){
     if(g.some(w=>n.includes(w))){pts+=n.includes(g[0])?2:1;continue}
     let ok=null;
     for(const w of g){const i=f.pags.findIndex(p=>w.length>2?p.includes(w):(' '+p+' ').includes(' '+w+' '));if(i>=0){ok={i,w:f.pags[i].split(' ').find(x=>x.includes(w))||w};break}}
+    // Al leer una imagen se confunden 5/S, 0/O, 1/L/I, 8/B y 2/Z: en referencias con números se prueba también así
+    const c=g[0];if(!ok&&c.length>3&&/\d/.test(c)){if(f.pl?.de!==f.pags||f.pl.n!==f.n)f.pl={de:f.pags,n:f.n,p:f.pags.map(parecido)};
+      const i=f.pl.p.findIndex(p=>p.includes(parecido(c)));if(i>=0)ok={i,w:f.pags[i].split(' ').find(x=>parecido(x).includes(parecido(c)))||c}}
     if(!ok)return null;
     pag??=ok}
   return{pts,pag}}
@@ -182,22 +186,31 @@ async function cargar(){
   const r=await A.archivos();
   for(const c of r.carpetas)meter(c[0],c[1]);
   files=r.archivos.map(nuevo);voc=null;listo=true;draw()}
-let leyendo=false,listo=false;
-// Lee los archivos que aún no están en el buscador, también los que se suben directo en SharePoint
-async function ponerAlDia(){
-  if(leyendo)return;leyendo=true;const malos=new Set();
-  for(;;){const f=files.find(f=>!malos.has(f.id)&&ind.get(f.id)?.v!==f.a.v.slice(0,250));if(!f)break;
-    const faltan=files.filter(f=>!malos.has(f.id)&&ind.get(f.id)?.v!==f.a.v.slice(0,250)).length;
-    estado(`Leyendo ${f.name} para el buscador (${faltan===1?'falta 1 archivo':'faltan '+faltan+' archivos'})`);
-    try{const{p,fila}=await A.indexar(f.a,ind.get(f.id)?.fila);ind.set(f.id,{fila,v:f.a.v.slice(0,250),p});f.pags=p;voc=null}catch(e){malos.add(f.id)}}
-  leyendo=false;estado('')}
+let listo=false;
+// Lee los archivos que aún no están en el buscador, también los que se suben directo en SharePoint.
+// Dos tareas separadas: el texto de todos, que es rápido, y las imágenes y páginas escaneadas, que tardan más.
+const avisos={},malos=new Set(),activa={};
+const aviso=(k,t)=>{avisos[k]=t;estado(avisos.sube||avisos.texto||avisos.imagenes)};
+function pon(f,r){ind.set(f.id,r);const n=r.p.join().length;f.pags=r.p;if(f.n!==n){f.n=n;voc=null;if($('q').value&&!sug.length)draw()}}
+async function tarea(q){
+  if(activa[q])return;activa[q]=true;
+  for(;;){
+    const cola=files.filter(f=>!malos.has(f.id+q)&&A.falta(f.a,ind.get(f.id))===q),f=cola[0];if(!f)break;
+    const resto=cola.length>1?` (faltan ${cola.length} archivos)`:'';
+    try{
+      if(q==='texto'){aviso(q,`Leyendo ${f.name}${resto}`);pon(f,await A.indexar(f.a,ind.get(f.id)));tarea('imagenes')}
+      else{aviso(q,`Leyendo imágenes de ${f.name}${resto}`);
+        pon(f,await A.imagenes(f.a,ind.get(f.id),(p,de,r)=>{pon(f,r);aviso(q,`Leyendo imágenes de ${f.name}: página ${p} de ${de}${resto}. Ya puedes buscar; deja la app abierta para terminar.`)}))}}
+    catch(e){console.warn(f.name,e?.message);malos.add(f.id+q)}}
+  activa[q]=false;aviso(q,'')}
+const ponerAlDia=()=>{tarea('texto');tarea('imagenes')};
 async function subirTodos(lista,dir){
   const mal=[];
   for(const x of lista){
-    if(x.size>100*1048576){mal.push(x.name+' pesa más de 100 MB');continue}
-    estado('Subiendo '+x.name+'…');
-    try{files.push(nuevo(await A.subir(dir.split('/'),x)));voc=null;draw()}catch(e){mal.push(x.name+': '+why(e))}}
-  estado('');decir(mal.join('. '));ponerAlDia()}
+    if(x.size>250*1048576){mal.push(x.name+' pesa más de 250 MB');continue}
+    aviso('sube','Subiendo '+x.name+'…');
+    try{files.push(nuevo(await A.subir(dir.split('/'),x)));voc=null;draw();ponerAlDia()}catch(e){mal.push(x.name+': '+why(e))}}
+  aviso('sube','');decir(mal.join('. '));ponerAlDia()}
 $('view').addEventListener('change',e=>{if(e.target.id==='nuevos'){const l=[...e.target.files],d=e.target.dataset.dir;e.target.value='';decir('');subirTodos(l,d)}});
 $('view').addEventListener('dragover',e=>{if(e.target.closest('#up'))e.preventDefault()});
 $('view').addEventListener('drop',e=>{if(e.target.closest('#up')){e.preventDefault();decir('');subirTodos([...e.dataTransfer.files],$('nuevos').dataset.dir)}});
