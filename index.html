@@ -237,7 +237,7 @@ async function versionNueva(){
     if(!(m-Date.parse(document.lastModified)>1000)||sessionStorage.getItem('carpeta-version')===String(m))return;
     sessionStorage.setItem('carpeta-version',String(m)); // un solo intento por versión
     await fetch(location.pathname,{cache:'reload'});if(!ocupado&&!$('dlg').open)location.reload()}catch(e){}}
-versionNueva();setInterval(versionNueva,300000);addEventListener('focus',versionNueva);
+setInterval(versionNueva,300000);addEventListener('focus',versionNueva);
 
 /* ---- ventanas ---- */
 let fin=null;
@@ -356,7 +356,7 @@ async function iniciar(){
     ind=await A.indice();files.forEach(f=>f.pags=ind.get(f.id)?.p||[]);voc=null;if($('q').value)draw();
     ponerAlDia()}
   catch(e){if(/Auth/.test(e?.name))return puerta();if(!listo)draw();decir(why(e))}}
-iniciar();
+iniciar();versionNueva();
 }
 </script>
 </body>
