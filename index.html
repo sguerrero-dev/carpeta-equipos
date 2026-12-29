@@ -66,14 +66,15 @@ main{padding-block:22px 64px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}.tools select{width:auto;min-height:44px;margin-left:auto}.tools label.btn{display:inline-flex;align-items:center;cursor:pointer}.tools input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}.tools input:focus-visible+*,.tools label:focus-within{outline:3px solid var(--act)}
 .tools.on{background:var(--sun);padding:8px 14px;border-radius:12px}.tools.on b{margin-right:auto}.tools.on .btn{border-color:#ffffff55;color:#fff}
 .exp{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.exp li{display:grid;grid-template-columns:28px 42px minmax(0,1fr) 120px 80px 44px;gap:0 12px;align-items:center;min-height:60px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.exp li{display:grid;grid-template-columns:42px minmax(0,1fr) 120px 80px 44px;gap:0 12px;align-items:center;min-height:60px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.exp.ms li{grid-template-columns:28px 42px minmax(0,1fr) 120px 80px 44px}
 .exp li:hover{background:#ffffff0a}.exp li.sel{background:#16674766}
 .exp input{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:var(--act)}
 .exp .ic{width:42px;height:42px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:#4c5b54}.ic.pdf{background:#b3372f}.ic.doc{background:#2b579a}.ic.xls{background:#1f7a45}.ic.ppt{background:#b7472a}.exp .ic.dir{background:var(--sun)}.ic svg{width:26px;height:26px}
 .exp .n{color:inherit;font-weight:600;text-decoration:none;overflow-wrap:anywhere;display:block;padding-block:4px}.exp .n:hover{text-decoration:underline}
 .exp p,.exp small{margin:0;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 .ir{color:var(--act);font-weight:600}.aqui{outline:3px dashed var(--act)!important;outline-offset:3px}
-@media(max-width:640px){.exp li{grid-template-columns:24px 40px minmax(0,1fr) 44px;gap:0 10px}.exp li>small{display:none}.tools select{margin-left:0}}
+@media(max-width:640px){.exp li{grid-template-columns:40px minmax(0,1fr) 44px;gap:0 10px}.exp.ms li{grid-template-columns:24px 40px minmax(0,1fr) 44px}.exp li>small{display:none}.tools select{margin-left:0}}
 @media(min-width:641px){.exp .chico{display:none}}
 #menu{position:fixed;z-index:20;min-width:210px;padding:6px;background:#12241c;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0008}
 #menu button,#menu a{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:8px;background:none;text-align:left;color:inherit;text-decoration:none}#menu button:hover,#menu a:hover,#menu :focus-visible{background:var(--sun);color:#fff}
@@ -104,7 +105,7 @@ cables:'<path d="M5 34c12 0 10-20 22-20h5M5 41c17 0 15-20 27-20"/><rect x="32" y
 baterias:'<rect x="5" y="13" width="38" height="27" rx="3"/><path d="M12 13V8h6v5M30 13V8h6v5M12 26h8M28 26h8M32 22v8"/>',
 estructura:'<path d="M4 30L42 10M12 26v17M36 13v30M12 43l24-22M6 43h36"/>'};
 const svg=id=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[id]||'<path d="M5 12h14l4 5h20v23H5z"/>'}</svg>`;
-let nodos=new Map(),raiz='',files=[],cerrado=false,ind=new Map(),marc=new Set(),orden='nombre';
+let nodos=new Map(),raiz='',files=[],cerrado=false,ind=new Map(),marc=new Set(),modo=false,orden='nombre';
 try{orden=localStorage.getItem('carpeta-orden')||orden}catch(e){}
 const many=n=>n===1?'1 archivo':n+' archivos';
 const hijos=id=>[...nodos.values()].filter(n=>n.padre===id);
@@ -147,14 +148,14 @@ const seguro=u=>/^https:\/\//.test(u)?u:'#';
 const ordenar=l=>l.sort((a,b)=>(b.carpeta-a.carpeta)||(orden==='fecha'?b.fecha.localeCompare(a.fecha):orden==='tam'?b.tam-a.tam:0)||a.nombre.localeCompare(b.nombre,'es',{numeric:true}));
 function fila(n,w,h){
   const ext=n.carpeta?'':(n.nombre.match(/\.([^.]+)$/)?.[1]||'').toLowerCase(),t=TIPO[ext]||'',c=n.carpeta?many(cuantos(n.id)):'';
-  return`<li data-id="${esc(n.id)}" draggable="true"${n.carpeta?` data-drop="${esc(n.id)}"`:''}${marc.has(n.id)?' class="sel"':''}><input type="checkbox" id="m-${esc(n.id)}" aria-label="Seleccionar ${esc(n.nombre)}"${marc.has(n.id)?' checked':''}>
+  return`<li data-id="${esc(n.id)}" draggable="true"${n.carpeta?` data-drop="${esc(n.id)}"`:''}${marc.has(n.id)?' class="sel"':''}>${modo?`<input type="checkbox" id="m-${esc(n.id)}" aria-label="Seleccionar ${esc(n.nombre)}"${marc.has(n.id)?' checked':''}>`:''}
   <span class="ic ${n.carpeta?'dir':t}">${n.carpeta?svg(''):esc((ext||'?').slice(0,4).toUpperCase())}</span>
   <div><a class="n" draggable="false" ${n.carpeta?`href="#${esc(n.id)}"`:`href="${esc(seguro(n.url))}" target="_blank" rel="noopener"`}>${esc(n.nombre)}</a>
   ${w?`<p>en <a class="ir" href="#${esc(n.padre===raiz?'inicio':n.padre)}">${esc(lugar(n))}</a></p>`:''}${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}<p class="chico">${n.carpeta?c:esc([dia(n.fecha),peso(n.tam)].filter(Boolean).join(', '))}</p></div>
   <small title="${esc(n.por)}">${esc(dia(n.fecha))}</small><small>${n.carpeta?c:peso(n.tam)}</small><button class="mas" data-mas aria-label="Opciones de ${esc(n.nombre)}" aria-haspopup="menu">⋯</button></li>`}
 function barra(id){
-  if(marc.size)return`<div class="tools on" role="toolbar" aria-label="Selección"><b>${marc.size===1?'1 seleccionado':marc.size+' seleccionados'}</b><button class="btn" data-h="moverSel">Mover a…</button><button class="btn" data-h="borrarSel">Eliminar</button><button class="btn" data-h="nada">Quitar selección</button></div>`;
-  return`<div class="tools"><label class="btn pri"><input type="file" id="nuevos" multiple>Subir archivos</label><button class="btn" data-h="carpeta">Nueva carpeta</button><label class="btn"><input type="file" id="nuevosDir" webkitdirectory multiple>Subir carpeta</label>
+  if(modo)return`<div class="tools on" role="toolbar" aria-label="Selección"><b>${!marc.size?'Marca lo que quieras':marc.size===1?'1 seleccionado':marc.size+' seleccionados'}</b><button class="btn" data-h="moverSel"${marc.size?'':' disabled'}>Mover a…</button><button class="btn" data-h="borrarSel"${marc.size?'':' disabled'}>Eliminar</button><button class="btn" data-h="nada">Cancelar</button></div>`;
+  return`<div class="tools"><label class="btn pri"><input type="file" id="nuevos" multiple>Subir archivos</label><button class="btn" data-h="carpeta">Nueva carpeta</button><label class="btn"><input type="file" id="nuevosDir" webkitdirectory multiple>Subir carpeta</label><button class="btn" data-h="elegirVarios">Seleccionar</button>
   <select id="orden" aria-label="Ordenar por"><option value="nombre">Por nombre</option><option value="fecha">Más recientes</option><option value="tam">Más pesados</option></select></div>`}
 function draw(){
   if(cerrado)return;
@@ -162,12 +163,12 @@ function draw(){
   if(words.length){
     const gs=words.map(variantes),hit=files.map(f=>({f,h:hallar(f,gs)})).filter(x=>x.h).sort((x,y)=>y.h.pts-x.h.pts||x.f.name.localeCompare(y.f.name,'es',{numeric:true}));
     const carp=carpetas().filter(c=>{const t=norm(lugar(c)+' '+c.nombre),p=norm(c.nombre);return gs.every(g=>g.some(w=>t.includes(w)))&&gs.some(g=>g.some(w=>p.includes(w)))});
-    v.innerHTML=(marc.size?barra():'')+`<div class="bar"><h2>${[carp.length?(carp.length===1?'1 carpeta':carp.length+' carpetas'):'',many(hit.length)].filter(Boolean).join(' y ')}</h2></div>`+(hit.length||carp.length?`<ul class="exp">${ordenar(carp).map(c=>fila(c,true)).join('')}${hit.map(x=>fila(x.f.a,true,x.h)).join('')}</ul>`:'<div class="empty"><p>Nada coincide. Prueba con menos palabras, o con la marca o la referencia.</p></div>');
+    v.innerHTML=(modo?barra():'')+`<div class="bar"><h2>${[carp.length?(carp.length===1?'1 carpeta':carp.length+' carpetas'):'',many(hit.length)].filter(Boolean).join(' y ')}</h2></div>`+(hit.length||carp.length?`<ul class="exp${modo?' ms':''}">${ordenar(carp).map(c=>fila(c,true)).join('')}${hit.map(x=>fila(x.f.a,true,x.h)).join('')}</ul>`:'<div class="empty"><p>Nada coincide. Prueba con menos palabras, o con la marca o la referencia.</p></div>');
     return}
-  const id=actual(),yo=nodos.get(id),l=ordenar(hijos(id)),tiles=yo?[]:l.filter(n=>n.carpeta),filas=yo?l:l.filter(n=>!n.carpeta);
+  const id=actual(),yo=nodos.get(id),l=ordenar(hijos(id)),tiles=yo||modo?[]:l.filter(n=>n.carpeta),filas=yo||modo?l:l.filter(n=>!n.carpeta);
   v.innerHTML=(yo?`<nav class="ruta" aria-label="Ubicación"><a href="#inicio" data-drop="${esc(raiz)}">Inicio</a>${camino(yo).map(p=>`<i>›</i><a href="#${esc(p.id)}" data-drop="${esc(p.id)}">${esc(p.nombre)}</a>`).join('')}<i>›</i><b aria-current="page">${esc(yo.nombre)}</b></nav>`:'')+barra(id)
   +(tiles.length?`<div class="grid">${tiles.map(d=>{const s=hijos(d.id).filter(n=>n.carpeta);return`<div class="caja" data-id="${esc(d.id)}" data-drop="${esc(d.id)}" draggable="true"><a class="fold" draggable="false" href="#${esc(d.id)}">${svg(slug(d.nombre))}<b>${esc(d.nombre)}</b><small>${s.length?esc(s.map(x=>x.nombre).sort().join(', '))+'<br>':''}${many(cuantos(d.id))}</small></a><button class="mas" data-mas aria-label="Opciones de ${esc(d.nombre)}" aria-haspopup="menu">⋯</button></div>`}).join('')}</div>`:'')
-  +(filas.length?`<ul class="exp"${tiles.length?' style="margin-top:28px"':''}>${filas.map(n=>fila(n)).join('')}</ul>`:'')
+  +(filas.length?`<ul class="exp${modo?' ms':''}"${tiles.length?' style="margin-top:28px"':''}>${filas.map(n=>fila(n)).join('')}</ul>`:'')
   +(!l.length?`<div class="empty"><p>Esta carpeta está vacía. Sube archivos o arrástralos aquí.</p></div>`:'')
   +`<p class="pie">Puedes arrastrar archivos desde tu computador, o entre carpetas para moverlos. Lo eliminado va a la <a href="${esc(A.papelera)}" target="_blank" rel="noopener">papelera de SharePoint</a>.</p>`;
   if($('orden'))$('orden').value=orden}
@@ -215,7 +216,7 @@ $('q').onkeydown=e=>{
   else if(e.key==='Enter'){e.preventDefault();sel>=0?elegir(sel):cerrar()}
   else if(e.key==='Escape')cerrar()};
 $('view').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&$('q').value){$('q').value='';if(a.hash===location.hash)draw()}});
-addEventListener('hashchange',()=>{$('q').value='';marc.clear();menu();draw();scrollTo(0,0)});
+addEventListener('hashchange',()=>{$('q').value='';salir();menu();draw();scrollTo(0,0)});
 const decir=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
 const estado=t=>{$('est').textContent=t||'';$('est').hidden=!t};
 const why=e=>({403:'Tu cuenta no tiene permiso en la biblioteca de Carpeta en SharePoint.',401:'Se venció la sesión de Microsoft. Recarga la página.',404:'Ya no existe: alguien lo movió o lo eliminó.',409:'Ya hay algo con ese nombre en esa carpeta.',412:'Alguien lo cambió hace un momento. Intenta de nuevo.',423:'Está abierto por alguien en Word o Excel. Ciérralo e intenta de nuevo.'})[e?.status]||(/Auth/.test(e?.name)?'Se venció la sesión de Microsoft. Recarga la página.':'No se pudo completar. Revisa la conexión e intenta de nuevo.');
@@ -240,7 +241,7 @@ function ventana({t,p='',v,ok,peligro,arbol}){
     const pinta=(id,n)=>{const q=nodos.get(id),no=arbol.has(id);return`<button type="button" data-c="${esc(id)}" aria-pressed="false" style="padding-left:${12+n*20}px"${no?' disabled':''}>${esc(q?q.nombre:'Inicio')}</button>`+(no&&q?'':ordenar(hijos(id).filter(x=>x.carpeta)).map(x=>pinta(x.id,n+1)).join(''))};
     $('dA').innerHTML=pinta(raiz,0);
     $('dA').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;elegido=b.dataset.c;$('dA').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('dOk').disabled=false}}
-  $('dlg').showModal();if(v!=null){$('dI').focus();$('dI').select()}
+  $('dlg').showModal();if(v!=null){$('dI').focus();$('dI').select()}else if(peligro)$('dNo').focus()
   return new Promise(r=>{fin=si=>{fin=null;$('dlg').close();r(si?(arbol?elegido:v!=null?$('dI').value.trim():true):null)}})}
 $('dF').onsubmit=e=>{e.preventDefault();if(!$('dI').hidden){const x=$('dI').value.trim();$('dP').hidden=false;
     if(!x)return void($('dP').textContent='Escribe un nombre.');if(/["*:<>?/\\|]/.test(x)||/^\.|\.$/.test(x))return void($('dP').textContent='El nombre no puede llevar  " * : < > ? / \\ |  ni empezar o terminar en punto.')}
@@ -282,13 +283,14 @@ function menu(id,x,y,foco){
 $('menu').onclick=e=>{const o=e.target.closest('[data-o]')?.dataset.o,id=$('menu').dataset.de;menu();if(o)({descargar,nombre:cambiarNombre,mover:i=>mover([i]),eliminar:i=>eliminar([i])})[o](id)};
 $('menu').onkeydown=e=>{const l=[...$('menu').children],i=l.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}};
 addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('#menu')&&!e.target.closest('[data-mas]'))menu()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){if(!$('menu').hidden)menu();else if(marc.size){marc.clear();draw()}}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){if(!$('menu').hidden)menu();else if(modo){salir();draw()}}});
 addEventListener('scroll',()=>{if(Date.now()-abierto>400)menu()},{passive:true});
+const salir=()=>{modo=false;marc.clear()},alTerminar=()=>{if(modo&&!marc.size){salir();draw()}};
 const deQuien=e=>e.target.closest('[data-id]')?.dataset.id;
 $('view').addEventListener('contextmenu',e=>{const id=deQuien(e);if(id){e.preventDefault();menu(id,e.clientX,e.clientY)}});
 $('view').addEventListener('click',e=>{
   const m=e.target.closest('[data-mas]');if(m){const r=m.getBoundingClientRect(),id=deQuien(e);if(!$('menu').hidden&&$('menu').dataset.de===id)return menu();return menu(id,r.right-210,r.bottom+4,e.detail===0)}
-  ({carpeta:nuevaCarpeta,moverSel:()=>mover([...marc]),borrarSel:()=>eliminar([...marc]),nada:()=>{marc.clear();draw()}})[e.target.closest('[data-h]')?.dataset.h]?.()});
+  ({carpeta:nuevaCarpeta,elegirVarios:()=>{modo=true;draw()},moverSel:()=>mover([...marc]).then(alTerminar),borrarSel:()=>eliminar([...marc]).then(alTerminar),nada:()=>{salir();draw()}})[e.target.closest('[data-h]')?.dataset.h]?.()});
 $('view').addEventListener('keydown',e=>{const id=deQuien(e);if(!id)return;if(e.key==='F2'){e.preventDefault();cambiarNombre(id)}else if(e.key==='Delete'){e.preventDefault();eliminar(marc.has(id)?[...marc]:[id])}});
 $('view').addEventListener('change',e=>{const t=e.target;
   if(t.type==='checkbox'){const id=deQuien(e);t.checked?marc.add(id):marc.delete(id);draw();$('m-'+id)?.focus()}
