@@ -145,7 +145,7 @@ function draw(){
   <nav class="chips" aria-label="Subcarpetas">${subs.length?`<a href="#${esc(top.id)}"${f===top?' aria-current="page"':''}>Todo</a>`:''}${subs.map(k=>`<a href="#${esc(k.id)}"${k.id===f.id?' aria-current="page"':''}>${esc(k.name)} (${inside(k.id).length})</a>`).join('')}<button data-newf="${esc(top.id)}">+ Subcarpeta</button></nav>
   ${own.length?list(own,f===top&&subs.length):`<div class="empty"><p>Todavía no hay nada en ${esc(f.name)}.</p><button class="btn" data-add="${esc(f.id)}">Agregar la primera ficha</button></div>`}`}
 
-const why=e=>/permission|denied|forbidden/i.test((e?.code||'')+(e?.message||''))?'No tienes permiso para cambiar esto. Pide permiso de edición en el sitio de SharePoint de la empresa.':'No se pudo guardar. Revisa la conexión e intenta de nuevo.';
+const why=e=>e?.code==='conflict'?'Otra persona cambió esto mientras lo editabas. Guarda otra vez para dejar tu versión, o cancela para ver la suya.':/permission|denied|forbidden/i.test((e?.code||'')+(e?.message||''))?'No tienes permiso para cambiar esto. Pide permiso de edición en las listas de SharePoint.':'No se pudo guardar. Revisa la conexión e intenta de nuevo.';
 const arm=(b,t)=>{if(b.dataset.arm)return true;b.dataset.arm=1;b.textContent=t;return false};
 const disarm=b=>{delete b.dataset.arm;b.textContent='Eliminar'};
 
@@ -228,7 +228,7 @@ async function start(saved){
   try{if(!await A.sesion()){clearTimeout(t);puerta(saved);return}}
   catch(e){clearTimeout(t);failed=true;say('No cargó el inicio de sesión de Microsoft. Revisa la conexión y recarga la página.');draw();return}
   assets=await A.use('assets');db=await A.use('db');
-  const bad=e=>{clearTimeout(t);if(/Auth/.test(e?.name)){if(!cerrado)puerta(saved);return}failed=true;say(e?.code==='forbidden'?'Tu cuenta no tiene acceso al sitio de SharePoint de la empresa.':'No se pudo leer lo guardado. Recarga la página.');draw()};
+  const bad=e=>{clearTimeout(t);if(/Auth/.test(e?.name)){if(!cerrado)puerta(saved);return}failed=true;say(e?.code==='forbidden'?'Tu cuenta no tiene acceso a las listas de Carpeta en SharePoint. Pídele acceso a Santiago Guerrero.':'No se pudo leer lo guardado. Recarga la página.');draw()};
   const read=s=>s.docs.map(d=>({...d.data(),id:d.id}));
   db.collection('folders').onSnapshot(s=>{over=read(s);draw()},bad);
   db.collection('items').onSnapshot(s=>{
