@@ -35,7 +35,7 @@ async function graph(path,opt={}){
 async function lista(id){sitio??=(await graph(SITIO)).id;return'/sites/'+sitio+'/lists/'+id}
 async function todo(u){const l=[];while(u){const r=await graph(u);l.push(...r.value);u=r['@odata.nextLink']}return l}
 
-const marca=i=>'4|'+(i.cTag||i.eTag||'').slice(0,200);
+const marca=i=>'5|'+(i.cTag||i.eTag||'').slice(0,200);
 async function archivos(){
   const l=await todo(await lista(BIB)+'/drive/root/delta'),m=new Map();
   for(const i of l)m.set(i.id,i); // en delta manda la última aparición
@@ -56,13 +56,15 @@ function palabras(t){
   const p=t.match(/[a-z0-9]+(?:[.,/-][a-z0-9]+)*/g)||[];
   for(const x of t.matchAll(/(\d+(?:[.,]\d+)?)\s+(kwp|kwh|kw|wp|wh|w|kva|va|kv|v|ma|ah|a|mm2|mm|awg|hz|kg)\b/g))p.push(x[1]+x[2]);
   return p.filter(w=>w.length<41)}
-// Varios lectores a la vez, según el equipo. Solo se guardan las palabras leídas con seguridad.
+// Varios lectores a la vez, según el equipo. La confianza que da el lector no sirve para filtrar: pone 0 a muchas referencias bien leídas.
 let ocrS=null;const HILOS=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)>>1));
 async function ocr(img){
   ocrS??=(async()=>{await lib('tesseract.js@5.1.1/dist/tesseract.min.js');const q=Tesseract.createScheduler();
     for(let i=0;i<HILOS;i++)q.addWorker(await Tesseract.createWorker(['spa','eng']));return q})();
   let q;try{q=await ocrS}catch(e){ocrS=null;throw e}
-  try{const d=(await q.addJob('recognize',img)).data;return(d.words||[]).filter(w=>w.confidence>55).map(w=>w.text).join(' ')}catch(e){return''}}
+  try{const d=(await q.addJob('recognize',img)).data;const t=(d.words||[]).map(w=>w.text).join(' ');
+    // Las referencias suelen salir partidas ("GW 50K"): se guardan también unidas
+    return t+' '+[...t.matchAll(/([a-z]{2,})[ -]+(?=(\d+[a-z0-9-]*))/gi)].map(x=>x[1]+x[2]).join(' ')}catch(e){return''}}
 async function abrirPdf(blob){
   await lib('pdfjs-dist@3.11.174/build/pdf.min.js');
   pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
