@@ -230,6 +230,14 @@ async function refrescar(){
   if(!listo||cerrado||document.hidden||ocupado||$('dlg').open||!$('menu').hidden)return;
   try{if(await cargar()){if(!activa.texto&&!activa.imagenes&&files.some(f=>A.falta(f.a,ind.get(f.id)))){ind=await A.indice();files.forEach(f=>f.pags=ind.get(f.id)?.p||f.pags);voc=null}ponerAlDia()}}catch(e){}}
 setInterval(refrescar,60000);addEventListener('focus',refrescar);
+// Si hay una versión más nueva de la app que la guardada en el navegador, se actualiza sola
+async function versionNueva(){
+  if(document.hidden||ocupado||$('dlg').open||modo||$('q').value||Object.values(activa).some(Boolean))return;
+  try{const m=Date.parse((await fetch(location.pathname,{method:'HEAD',cache:'no-store'})).headers.get('last-modified'));
+    if(!(m-Date.parse(document.lastModified)>1000)||sessionStorage.getItem('carpeta-version')===String(m))return;
+    sessionStorage.setItem('carpeta-version',String(m)); // un solo intento por versión
+    await fetch(location.pathname,{cache:'reload'});if(!ocupado&&!$('dlg').open)location.reload()}catch(e){}}
+versionNueva();setInterval(versionNueva,300000);addEventListener('focus',versionNueva);
 
 /* ---- ventanas ---- */
 let fin=null;
