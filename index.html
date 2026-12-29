@@ -228,7 +228,7 @@ async function start(saved){
   try{if(!await A.sesion()){clearTimeout(t);puerta(saved);return}}
   catch(e){clearTimeout(t);failed=true;say('No cargó el inicio de sesión de Microsoft. Revisa la conexión y recarga la página.');draw();return}
   assets=await A.use('assets');db=await A.use('db');
-  const bad=e=>{clearTimeout(t);failed=true;say(e?.code==='forbidden'?'Tu cuenta no tiene acceso al sitio de SharePoint de la empresa.':'No se pudo leer lo guardado. Recarga la página.');draw()};
+  const bad=e=>{clearTimeout(t);if(/Auth/.test(e?.name)){if(!cerrado)puerta(saved);return}failed=true;say(e?.code==='forbidden'?'Tu cuenta no tiene acceso al sitio de SharePoint de la empresa.':'No se pudo leer lo guardado. Recarga la página.');draw()};
   const read=s=>s.docs.map(d=>({...d.data(),id:d.id}));
   db.collection('folders').onSnapshot(s=>{over=read(s);draw()},bad);
   db.collection('items').onSnapshot(s=>{

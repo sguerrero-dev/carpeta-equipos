@@ -18,7 +18,10 @@ async function sesion(){
 async function entrar(){cuenta=(await app.loginPopup({scopes:MS.scopes,prompt:'select_account'})).account}
 async function token(){
   try{return(await app.acquireTokenSilent({scopes:MS.scopes,account:cuenta})).accessToken}
-  catch(e){const r=await app.acquireTokenPopup({scopes:MS.scopes,account:cuenta});cuenta=r.account;return r.accessToken}}
+  catch(e){
+    // Sin un clic reciente el navegador bloquea la ventana: se pide entrar de nuevo con el botón.
+    if(!navigator.userActivation?.isActive)throw e;
+    const r=await app.acquireTokenPopup({scopes:MS.scopes,account:cuenta});cuenta=r.account;return r.accessToken}}
 async function graph(path,opt={}){
   const r=await fetch('https://graph.microsoft.com/v1.0'+encodeURI(path).replace(/#/g,'%23'),{cache:'no-store',...opt,headers:{Authorization:'Bearer '+await token(),...opt.headers}});
   if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw falla(r.status,m)}
@@ -49,8 +52,8 @@ const cambiar=f=>enFila(async()=>{
 const db={
   doc(p){const[c,id]=p.split('/');return{set:v=>cambiar(d=>{d[c][id]=v}),delete:()=>cambiar(d=>{delete d[c][id]})}},
   collection:c=>({onSnapshot(ok,mal){
-    oyentes.push({c,ok});
-    if(datos)ok(foto(c));else refrescar().catch(mal);
+    const o={c,ok};oyentes.push(o);
+    if(datos)ok(foto(c));else refrescar().catch(e=>{oyentes.splice(oyentes.indexOf(o),1);mal(e)});
     if(!reloj){const ver=()=>document.hidden||refrescar().catch(()=>{});reloj=setInterval(ver,60000);addEventListener('focus',ver)}}})};
 const assets={
   async upload(f){
