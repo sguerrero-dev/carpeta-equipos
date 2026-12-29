@@ -46,7 +46,6 @@ main{padding-block:22px 64px}
 .fold svg{width:46px;height:46px;margin-bottom:auto}
 .fold b{font-size:19px;font-weight:800;line-height:1.15;margin-top:12px;overflow-wrap:anywhere}
 .fold small{font-size:14px;line-height:1.35;margin-top:3px}
-.new{min-height:172px;border:2px dashed var(--line);border-radius:14px;background:none;font-weight:600;color:var(--mut)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .bar h2{margin:0;font-size:28px;line-height:1.1;font-weight:800;flex:1 1 180px;overflow-wrap:anywhere}
 .bar a{color:var(--act);font-weight:600;flex:1 0 100%;padding-block:8px;text-decoration:none}
@@ -60,43 +59,18 @@ main{padding-block:22px 64px}
 .files a{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:5px 12px;border-radius:10px;border:1px solid var(--line);color:var(--act);font-weight:600;font-size:15px;text-decoration:none}
 .files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.files img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .empty{padding:34px 20px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
-.empty p{margin:0 0 14px}
+.empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.add a{color:var(--act);font-weight:600}
 </style>
 <main id="view"><p>Abriendo las carpetas…</p></main>
-<style>
-dialog{width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow:auto}
-dialog::backdrop{background:#0009}dialog h2{margin:0 0 14px;font-size:24px}
-form{display:grid;gap:12px}label{display:grid;gap:4px;font-weight:600;font-size:15px}label input,label select,label textarea{font-weight:400;font-size:16px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}.acts .bad{margin-right:auto}
-.up{padding:12px;border:2px dashed var(--line);border-radius:10px}.up ul{margin:0;padding:0;list-style:none}.up li{display:flex;align-items:center;gap:10px}.up li span{flex:1;overflow-wrap:anywhere;font-size:15px}
-.err{margin:0;color:var(--bad)}.hint{margin:0;font-size:14px;color:var(--mut);font-weight:400}
-</style>
-<dialog id="dItem" aria-labelledby="tItem"><h2 id="tItem"></h2><form id="fItem">
-  <label>Nombre<input id="iName" required maxlength="160" placeholder="Ej.: Inversor trifásico 50 kW"></label>
-  <label>Carpeta<select id="iFolder"></select></label>
-  <div class="two"><label>Marca<input id="iBrand" maxlength="80"></label><label>Referencia<input id="iRef" maxlength="120"></label></div>
-  <label>Notas<textarea id="iNote" rows="3" maxlength="3000"></textarea></label>
-  <div class="up" id="upBox"><label>Archivos<input id="iFiles" type="file" multiple></label><p class="hint">PDF, fotos, Word, Excel u otros, hasta 100 MB cada uno. Se guardan en SharePoint.</p><ul id="upList"></ul><p class="hint" id="upMsg" role="status"></p></div>
-  <label>Enlace<input id="iLink" type="url" placeholder="https://…" maxlength="2000"></label>
-  <p class="err" id="eItem" role="alert"></p>
-  <div class="acts"><button type="button" class="btn bad" id="delItem">Eliminar</button><button type="button" class="btn" id="noItem">Cancelar</button><button class="btn pri" id="okItem">Guardar</button></div>
-</form></dialog>
-<dialog id="dFold" aria-labelledby="tFold"><h2 id="tFold"></h2><form id="fFold">
-  <label>Nombre<input id="fName" required maxlength="60"></label>
-  <p class="err" id="eFold" role="alert"></p>
-  <div class="acts"><button type="button" class="btn bad" id="delFold">Eliminar</button><button type="button" class="btn" id="noFold">Cancelar</button><button class="btn pri" id="okFold">Guardar</button></div>
-</form></dialog>
-<script src="sharepoint.js"></script>
 <script>
 {
-const A=window.almacen;
 const $=i=>document.getElementById(i);
+const REPO='https://github.com/sguerrero-dev/carpeta-equipos';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const rid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-// Carpetas de fábrica: los cambios de nombre se guardan en "folders" con el mismo id.
-const BASE=[['inversores','Inversores'],['inversores-hibrido','Híbrido','inversores'],['inversores-ongrid','On grid','inversores'],['paneles','Paneles'],['tableros','Tableros'],['protecciones','Protecciones'],['protecciones-ac','AC','protecciones'],['protecciones-dc','DC','protecciones'],['protecciones-dps','DPS','protecciones'],['cables','Cables'],['cables-solar','Cable solar','cables'],['cables-awg','Cable AWG','cables'],['baterias','Baterías'],['baterias-alta','Alta tensión','baterias'],['baterias-baja','Baja tensión','baterias'],['estructura','Estructura']].map(([id,name,parent])=>({id,name,parent:parent||''}));
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// Carpetas fijas. Si en el repositorio aparece otra dentro de archivos/, sale sola.
+const BASE=[['Inversores',['Híbrido','On grid']],['Paneles',[]],['Tableros',[]],['Protecciones',['AC','DC','DPS']],['Cables',['Cable solar','Cable AWG']],['Baterías',['Alta tensión','Baja tensión']],['Estructura',[]]];
 const ICON={
 inversores:'<rect x="9" y="5" width="30" height="36" rx="4"/><rect x="15" y="11" width="18" height="9" rx="1"/><path d="M15 31c3-6 6-6 9 0s6 6 9 0M17 41v4M31 41v4"/>',
 paneles:'<path d="M12 8h24l7 26H5zM24 8v26M9 21h30M24 34v8M16 42h16"/>',
@@ -106,138 +80,37 @@ cables:'<path d="M5 34c12 0 10-20 22-20h5M5 41c17 0 15-20 27-20"/><rect x="32" y
 baterias:'<rect x="5" y="13" width="38" height="27" rx="3"/><path d="M12 13V8h6v5M30 13V8h6v5M12 26h8M28 26h8M32 22v8"/>',
 estructura:'<path d="M4 30L42 10M12 26v17M36 13v30M12 43l24-22M6 43h36"/>'};
 const svg=id=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[id]||'<path d="M5 12h14l4 5h20v23H5z"/>'}</svg>`;
-let cerrado=false,db=null,assets=null,items=[],over=[],ready=false,failed=false;
-let cur=null,files=[],fresh=[],busy=0,fcur=null;
-
-const folders=()=>{const m=new Map(BASE.map(f=>[f.id,{...f}]));over.forEach(o=>m.set(o.id,{...m.get(o.id),...o}));return[...m.values()].filter(f=>!f.hidden)};
-const byId=id=>folders().find(f=>f.id===id);
-const kids=id=>folders().filter(f=>(f.parent||'')===id);
-const inside=id=>{const s=[id,...kids(id).map(f=>f.id)];return items.filter(i=>s.includes(i.folder))};
-const path=id=>{const f=byId(id);if(!f)return'Sin carpeta';const p=f.parent&&byId(f.parent);return(p?p.name+' / ':'')+f.name};
-const many=n=>n===1?'1 ficha':n+' fichas';
-const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
-
-function row(i,where){
-  const fs=(Array.isArray(i.files)?i.files:[]).filter(f=>/^[\w.-]+$/.test(f.id||''));
-  const link=/^https:\/\//i.test(i.link||'')?i.link:'';
-  const sub=[i.brand,i.ref].filter(Boolean).join(', ');
-  return`<li><div><h3>${esc(i.name)}</h3>${sub?`<p>${esc(sub)}</p>`:''}${where?`<p>${esc(path(i.folder))}</p>`:''}${i.note?`<p>${esc(i.note)}</p>`:''}</div>
-  <button class="btn" data-edit="${esc(i.id)}" aria-label="Editar ${esc(i.name)}">Editar</button>
-  ${fs.length||link?`<div class="files">${fs.map(f=>`<a href="${esc(/^https:\/\//.test(f.url||'')?f.url:'#')}" target="_blank" rel="noopener"><span>${esc(f.name)}</span></a>`).join('')}${link?`<a href="${esc(link)}" target="_blank" rel="noopener"><span>Abrir enlace</span></a>`:''}</div>`:''}</li>`}
-const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),'es',{numeric:true})).map(i=>row(i,w)).join('')}</ul>`;
-
+let dirs=new Map(),files=[];
+const meter=(a,b)=>{a=a.normalize('NFC');const k=slug(a);if(!dirs.has(k))dirs.set(k,{id:k,name:a,dir:a,subs:new Map()});const d=dirs.get(k);
+  if(b){b=b.normalize('NFC');const q=k+'-'+slug(b);if(!d.subs.has(q))d.subs.set(q,{id:q,name:b,dir:d.dir+'/'+b});return q}return k};
+BASE.forEach(([a,l])=>{meter(a);l.forEach(b=>meter(a,b))});
+const buscar=id=>{for(const d of dirs.values()){if(d.id===id)return[d,d];if(d.subs.has(id))return[d,d.subs.get(id)]}};
+const en=id=>files.filter(f=>f.top===id||f.sub===id);
+const many=n=>n===1?'1 archivo':n+' archivos';
+const lugar=f=>{const d=dirs.get(f.top),s=d.subs.get(f.sub);return d.name+(s?' / '+s.name:'')};
+const subir=dir=>REPO+'/upload/main/archivos/'+encodeURI(dir);
+const row=(f,w)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?', '+esc(lugar(f)):''}</p></div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(f.url)}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}">${/^(png|jpe?g|webp|gif)$/.test(f.ext)?`<img src="${esc(f.url)}" alt="" loading="lazy">`:''}<span>Abrir</span></a></div></li>`;
+const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>x.name.localeCompare(y.name,'es',{numeric:true})).map(f=>row(f,w)).join('')}</ul>`;
 function draw(){
-  if(cerrado)return;
-  const v=$('view');
-  if(!ready&&!failed){v.innerHTML='<p>Abriendo las carpetas…</p>';return}
-  const words=norm($('q').value).split(/\s+/).filter(Boolean);
+  const v=$('view'),words=norm($('q').value).split(/\s+/).filter(Boolean);
   if(words.length){
-    const hit=items.filter(i=>{const t=norm([i.name,i.brand,i.ref,i.note,path(i.folder),...(i.files||[]).map(f=>f.name)].join(' '));return words.every(w=>t.includes(w))});
+    const hit=files.filter(f=>{const t=norm(f.name+' '+f.ext+' '+lugar(f));return words.every(w=>t.includes(w))});
     v.innerHTML=`<div class="bar"><h2>${hit.length===1?'1 resultado':hit.length+' resultados'}</h2></div>`+(hit.length?list(hit,true):'<div class="empty"><p>Nada coincide. Prueba con la marca, la referencia o el nombre de la carpeta.</p></div>');
     return}
-  const f=byId(location.hash.slice(1));
-  if(!f){
-    const lost=items.filter(i=>!byId(i.folder));
-    v.innerHTML=`<div class="grid">${kids('').map(f=>`<a class="fold" href="#${esc(f.id)}">${svg(f.id)}<b>${esc(f.name)}</b><small>${kids(f.id).length?esc(kids(f.id).map(k=>k.name).join(', '))+'<br>':''}${many(inside(f.id).length)}</small></a>`).join('')}<button class="new" data-newf="">Nueva carpeta</button></div>`+(lost.length?`<div class="bar" style="margin-top:32px"><h2>Sin carpeta</h2></div>${list(lost)}`:'');
-    return}
-  const top=f.parent&&byId(f.parent)||f,subs=kids(top.id),own=inside(f.id);
-  v.innerHTML=`<div class="bar"><a href="#inicio">Todas las carpetas</a><h2>${esc(top.name)}</h2><button class="btn" data-ren="${esc(f.id)}">Editar carpeta</button><button class="btn pri" data-add="${esc(f.id)}">Agregar ficha</button></div>
-  <nav class="chips" aria-label="Subcarpetas">${subs.length?`<a href="#${esc(top.id)}"${f===top?' aria-current="page"':''}>Todo</a>`:''}${subs.map(k=>`<a href="#${esc(k.id)}"${k.id===f.id?' aria-current="page"':''}>${esc(k.name)} (${inside(k.id).length})</a>`).join('')}<button data-newf="${esc(top.id)}">+ Subcarpeta</button></nav>
-  ${own.length?list(own,f===top&&subs.length):`<div class="empty"><p>Todavía no hay nada en ${esc(f.name)}.</p><button class="btn" data-add="${esc(f.id)}">Agregar la primera ficha</button></div>`}`}
-
-const why=e=>e?.code==='conflict'?'Otra persona cambió esto mientras lo editabas. Guarda otra vez para dejar tu versión, o cancela para ver la suya.':/permission|denied|forbidden/i.test((e?.code||'')+(e?.message||''))?'No tienes permiso para cambiar esto. Pide permiso de edición en las listas de SharePoint.':'No se pudo guardar. Revisa la conexión e intenta de nuevo.';
-const arm=(b,t)=>{if(b.dataset.arm)return true;b.dataset.arm=1;b.textContent=t;return false};
-const disarm=b=>{delete b.dataset.arm;b.textContent='Eliminar'};
-
-function drawFiles(){
-  $('upList').innerHTML=files.map((f,n)=>`<li><span>${esc(f.name)}</span><button type="button" class="btn" data-rm="${n}" aria-label="Quitar ${esc(f.name)}">Quitar</button></li>`).join('');
-  $('okItem').disabled=busy>0}
-function openItem(it,folder,d){
-  cur=it||null;files=(d?.files||it?.files||[]).slice();fresh=d?.fresh||[];
-  $('tItem').textContent=it?'Editar ficha':'Agregar ficha';
-  $('iFolder').innerHTML=kids('').map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`+kids(f.id).map(k=>`<option value="${esc(k.id)}">${esc(f.name)} / ${esc(k.name)}</option>`).join('')).join('');
-  const s=d?.v||{iName:it?.name,iBrand:it?.brand,iRef:it?.ref,iNote:it?.note,iLink:it?.link,iFolder:it?.folder||folder};
-  for(const k in s)$(k).value=s[k]||'';
-  if(!$('iFolder').value)$('iFolder').selectedIndex=0;
-  $('iFiles').value='';$('upMsg').textContent='';$('eItem').textContent='';$('upBox').hidden=!assets;
-  $('delItem').hidden=!it;disarm($('delItem'));drawFiles();$('dItem').showModal()}
-const drop=ids=>ids.forEach(id=>assets?.delete(id).catch(()=>{}));
-function cancelItem(){drop(fresh);fresh=[];$('dItem').close()}
-$('noItem').onclick=cancelItem;
-$('dItem').addEventListener('cancel',e=>{e.preventDefault();cancelItem()});
-$('iFiles').onchange=async e=>{
-  const got=[...e.target.files],bad=[];e.target.value='';busy++;drawFiles();
-  for(const f of got){
-    $('upMsg').textContent='Subiendo '+f.name+'…';
-    if(f.size>100*1048576){bad.push(f.name+': pesa más de 100 MB');continue}
-    try{const a=await assets.upload(f);
-      if($('dItem').open){files.push({id:a.id,name:f.name,type:a.contentType||f.type,url:a.url});fresh.push(a.id);drawFiles()}else drop([a.id])}
-    catch(x){bad.push(f.name+': '+(x?.message||'no se pudo subir'))}}
-  busy--;$('upMsg').textContent=bad.join('. ');drawFiles()};
-$('upList').onclick=e=>{const n=e.target.dataset.rm;if(n!=null){files.splice(+n,1);drawFiles()}};
-$('fItem').onsubmit=async e=>{
-  e.preventDefault();if(busy)return;
-  const link=$('iLink').value.trim();
-  if(link&&!/^https:\/\//i.test(link)){$('eItem').textContent='El enlace debe empezar con https://';return}
-  if(!$('iName').value.trim()){$('eItem').textContent='Escribe un nombre.';return}
-  if(!db){$('eItem').textContent='No hay conexión con el almacenamiento. Vuelve a entrar con tu cuenta de Microsoft.';return}
-  const id=cur?.id||rid(),now=Date.now(),keep=files.map(f=>f.id);
-  const gone=[...(cur?.files||[]).map(f=>f.id),...fresh].filter(x=>!keep.includes(x));
-  $('okItem').disabled=true;
-  try{await db.doc('items/'+id).set({name:$('iName').value.trim(),folder:$('iFolder').value,brand:$('iBrand').value.trim(),ref:$('iRef').value.trim(),note:$('iNote').value.trim(),link,files,created:cur?.created||now,updated:now});
-    drop(gone);fresh=[];$('dItem').close()}
-  catch(x){$('eItem').textContent=why(x)}
-  $('okItem').disabled=false};
-$('delItem').onclick=async e=>{
-  if(!arm(e.target,'¿Seguro? Eliminar'))return;
-  try{await db.doc('items/'+cur.id).delete();drop([...new Set([...(cur.files||[]).map(f=>f.id),...fresh])]);fresh=[];$('dItem').close()}
-  catch(x){$('eItem').textContent=why(x)}};
-
-function openFold(f,parent){
-  fcur={id:f?.id,parent:f?f.parent||'':parent};$('fName').value=f?.name||'';$('eFold').textContent='';
-  $('tFold').textContent=f?'Editar carpeta':parent?'Nueva subcarpeta':'Nueva carpeta';
-  $('delFold').hidden=!f;disarm($('delFold'));$('dFold').showModal()}
-$('noFold').onclick=()=>$('dFold').close();
-$('fFold').onsubmit=async e=>{
-  e.preventDefault();const name=$('fName').value.trim();if(!name)return;
-  if(kids(fcur.parent).some(f=>f.id!==fcur.id&&norm(f.name)===norm(name))){$('eFold').textContent='Ya hay una carpeta con ese nombre.';return}
-  if(!db){$('eFold').textContent='No hay conexión con el almacenamiento.';return}
-  $('okFold').disabled=true;
-  try{await db.doc('folders/'+(fcur.id||rid())).set({name,parent:fcur.parent});$('dFold').close()}catch(x){$('eFold').textContent=why(x)}
-  $('okFold').disabled=false};
-$('delFold').onclick=async e=>{
-  if(inside(fcur.id).length||kids(fcur.id).length){$('eFold').textContent='Primero mueve o elimina lo que hay dentro.';return}
-  if(!arm(e.target,'¿Seguro? Eliminar'))return;
-  try{await db.doc('folders/'+fcur.id).set({name:$('fName').value.trim()||'Carpeta',parent:fcur.parent,hidden:true});$('dFold').close();location.hash=fcur.parent||'inicio'}catch(x){$('eFold').textContent=why(x)}};
-
-$('view').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.edit){const i=items.find(i=>i.id===d.edit);if(i)openItem(i)}
-  else if(d.add)openItem(null,d.add);
-  else if(d.newf!=null)openFold(null,d.newf);
-  else if(d.ren)openFold(byId(d.ren))};
+  const r=buscar(location.hash.slice(1));
+  if(!r){v.innerHTML=`<div class="grid">${[...dirs.values()].map(d=>`<a class="fold" href="#${esc(d.id)}">${svg(d.id)}<b>${esc(d.name)}</b><small>${d.subs.size?esc([...d.subs.values()].map(x=>x.name).join(', '))+'<br>':''}${many(en(d.id).length)}</small></a>`).join('')}</div>`;return}
+  const[top,f]=r,own=en(f.id);
+  v.innerHTML=`<div class="bar"><a href="#inicio">Todas las carpetas</a><h2>${esc(top.name)}</h2></div>
+  ${top.subs.size?`<nav class="chips" aria-label="Subcarpetas"><a href="#${esc(top.id)}"${f===top?' aria-current="page"':''}>Todo</a>${[...top.subs.values()].map(k=>`<a href="#${esc(k.id)}"${k===f?' aria-current="page"':''}>${esc(k.name)} (${en(k.id).length})</a>`).join('')}</nav>`:''}
+  ${own.length?list(own,f===top&&top.subs.size):`<div class="empty"><p>Todavía no hay archivos en ${esc(f.name)}.</p></div>`}
+  <p class="add"><a href="${esc(subir(f.dir))}" target="_blank" rel="noopener">Subir archivos a ${esc(f.name)}</a> (con la cuenta de GitHub del administrador)</p>`}
 $('q').oninput=draw;
 addEventListener('hashchange',()=>{$('q').value='';draw();scrollTo(0,0)});
-
-function puerta(saved){
-  cerrado=true;$('view').innerHTML='<div class="empty"><p>Entra con tu correo de Salva Energy para ver las carpetas.</p><button class="btn pri" id="bIn">Entrar con Microsoft</button></div>';
-  if(A.porAprobar())say('Falta que el administrador de Microsoft 365 apruebe esta app para la empresa.');
-  $('bIn').onclick=async()=>{try{await A.entrar();cerrado=false;say('');start(saved)}catch(e){say('No se completó el inicio de sesión. Si no se abrió la ventana, permite las ventanas emergentes e intenta de nuevo.')}}}
-async function start(saved){
-  if(saved?.q)$('q').value=saved.q;
-  draw();
-  const t=setTimeout(()=>{if(!ready){failed=true;say('Está tardando en cargar lo guardado. Si no aparece, revisa la conexión y vuelve a abrir la app.');draw()}},20000);
-  try{if(!await A.sesion()){clearTimeout(t);puerta(saved);return}}
-  catch(e){clearTimeout(t);failed=true;say('No cargó el inicio de sesión de Microsoft. Revisa la conexión y recarga la página.');draw();return}
-  assets=await A.use('assets');db=await A.use('db');
-  const bad=e=>{clearTimeout(t);if(/Auth/.test(e?.name)){if(!cerrado)puerta(saved);return}failed=true;say(e?.code==='forbidden'?'Tu cuenta no tiene acceso a las listas de Carpeta en SharePoint. Pídele acceso a Santiago Guerrero.':'No se pudo leer lo guardado. Recarga la página.');draw()};
-  const read=s=>s.docs.map(d=>({...d.data(),id:d.id}));
-  db.collection('folders').onSnapshot(s=>{over=read(s);draw()},bad);
-  db.collection('items').onSnapshot(s=>{
-    items=read(s);
-    if(!s.metadata?.fromCache||items.length){const first=!ready;ready=true;clearTimeout(t);say('');
-      if(first&&saved?.form&&!$('dItem').open){const it=items.find(i=>i.id===saved.form.id);if(it||!saved.form.id)openItem(it,null,saved.form)}}
-    draw()},bad)}
-start();
+fetch('archivos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{
+  for(const p of l){const x=p.replace(/^\/?archivos\//,'').split('/');if(x.length<2)continue;
+    const file=x[x.length-1],sub=x.length>2?meter(x[0],x[1]):'',m=file.match(/^(.*)\.([^.]+)$/);
+    files.push({top:meter(x[0]),sub,name:(m?m[1]:file).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:['archivos',...x].map(encodeURIComponent).join('/')})}
+  draw()}).catch(()=>{draw();$('msg').textContent='No se pudo cargar la lista de archivos. Recarga la página.';$('msg').hidden=false});
 }
 </script>
 </body>
