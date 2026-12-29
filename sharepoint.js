@@ -36,13 +36,16 @@ async function lista(id){sitio??=(await graph(SITIO)).id;return'/sites/'+sitio+'
 async function todo(u){const l=[];while(u){const r=await graph(u);l.push(...r.value);u=r['@odata.nextLink']}return l}
 
 const marca=i=>'5|'+(i.cTag||i.eTag||'').slice(0,200);
-async function archivos(){
-  const l=await todo(await lista(BIB)+'/drive/root/delta'),m=new Map();
-  for(const i of l)m.set(i.id,i); // en delta manda la última aparición
-  const ruta=i=>{const r=[];let p=m.get(i.parentReference?.id);while(p&&!p.root){r.unshift(p.name);p=m.get(p.parentReference?.id)}return r};
-  const vivos=[...m.values()].filter(i=>!i.deleted&&!i.root);
-  return{carpetas:vivos.filter(i=>i.folder).map(i=>[...ruta(i),i.name]),
-    archivos:vivos.filter(i=>i.file).map(i=>({id:i.id,nombre:i.name,ruta:ruta(i),url:i.webUrl,v:marca(i)}))}}
+const nodo=i=>({id:i.id,padre:i.parentReference?.id||'',nombre:i.name,carpeta:!!i.folder,url:i.webUrl||'',tam:i.size||0,fecha:i.fileSystemInfo?.lastModifiedDateTime||i.lastModifiedDateTime||'',por:i.lastModifiedBy?.user?.displayName||'',v:marca(i)});
+async function arbol(){
+  const m=new Map();let raiz='';
+  for(const i of await todo(await lista(BIB)+'/drive/root/delta')){if(i.root)raiz=i.id;m.set(i.id,i)} // en delta manda la última aparición
+  return{raiz,nodos:[...m.values()].filter(i=>!i.deleted&&!i.root&&(i.folder||i.file)).map(nodo)}}
+const JS={'Content-Type':'application/json'},it=async id=>await lista(BIB)+'/drive/items/'+id;
+const crearCarpeta=async(padre,name)=>nodo(await graph(await it(padre)+'/children',{method:'POST',headers:JS,body:JSON.stringify({name,folder:{},'@microsoft.graph.conflictBehavior':'fail'})}));
+const cambiar=async(id,c)=>nodo(await graph(await it(id),{method:'PATCH',headers:JS,body:JSON.stringify(c)}));
+const renombrar=(id,name)=>cambiar(id,{name}),mover=(id,padre)=>cambiar(id,{parentReference:{id:padre}});
+const enlace=async id=>(await graph(await it(id)))['@microsoft.graph.downloadUrl'];
 async function indice(){
   const m=new Map();
   for(const i of await todo(await lista(IND)+'/items?$expand=fields($select=Clave,Carpeta,Notas)&$top=200')){
@@ -184,12 +187,14 @@ async function imagenes(a,r,avisa){
     hecho=n1;
     if(cambio&&hecho<d.numPages&&Date.now()-ult>30000){fila=await guardar(a,fila,a.v+'|o'+hecho,p);ult=Date.now();cambio=false}}
   d.destroy();return{p,v:a.v,fila:await guardar(a,fila,a.v,p)}}
-async function subir(ruta,f){
-  const n=f.name.normalize('NFC').replace(/["*:<>?/\\|#%]/g,'-').replace(/^[~.\s]+|[.\s]+$/g,'')||'archivo';
-  const i=await graph(await lista(BIB)+'/drive/root:/'+[...ruta,n].map(encodeURIComponent).join('/')+':/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
-  return{id:i.id,nombre:i.name,ruta,url:i.webUrl,v:marca(i)}}
-async function borrar(id,fila){
-  await graph(await lista(BIB)+'/drive/items/'+id,{method:'DELETE'});
-  if(fila)await graph(await lista(IND)+'/items/'+fila,{method:'DELETE'}).catch(()=>{})}
-window.almacen={sesion,entrar,archivos,indice,falta,indexar,imagenes,subir,borrar,porAprobar:()=>motivo==='consent_required'};
+// Renombrar o mover no cambia el contenido: se conserva lo leído
+async function reetiquetar(a,r){if(!r||r.v===a.v)return r;const v=a.v+(r.v.match(/\|o\d+$/)?.[0]||'');return{...r,v,fila:await guardar(a,r.fila,v,r.p)}}
+// dentro: carpetas intermedias al subir una carpeta completa (SharePoint las crea solas)
+async function subir(padre,dentro,f){
+  const n=f.name.normalize('NFC').replace(/["*:<>?/\\|]/g,'-').replace(/^[~.\s]+|[.\s]+$/g,'')||'archivo';
+  return nodo(await graph(await it(padre)+':/'+[...dentro,n].map(encodeURIComponent).join('/')+':/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f}))}
+async function borrar(id){await graph(await it(id),{method:'DELETE'})}
+const olvidar=async fila=>{if(fila)await graph(await lista(IND)+'/items/'+fila,{method:'DELETE'}).catch(()=>{})};
+window.almacen={sesion,entrar,arbol,indice,falta,indexar,imagenes,crearCarpeta,renombrar,mover,enlace,reetiquetar,subir,borrar,olvidar,porAprobar:()=>motivo==='consent_required',
+  papelera:'https://salvaenergy-my.sharepoint.com/personal/sguerrero_salva-energy_com/_layouts/15/RecycleBin.aspx'};
 }

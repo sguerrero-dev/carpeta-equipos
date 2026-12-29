@@ -59,17 +59,35 @@ main{padding-block:22px 64px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .chips a,.chips button{min-height:44px;display:inline-flex;align-items:center;padding:6px 15px;border-radius:22px;border:1px solid var(--line);color:inherit;background:none;text-decoration:none;font-weight:600}
 .chips [aria-current]{background:var(--sun);color:var(--on);border-color:var(--sun)}
-.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:16px 0;border-bottom:1px solid var(--line)}
-.list h3{margin:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}.list p{margin:2px 0 0;color:var(--mut);font-size:15px;overflow-wrap:anywhere;white-space:pre-line}
-.files{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.files a{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:5px 12px;border-radius:10px;border:1px solid var(--line);color:var(--act);font-weight:600;font-size:15px;text-decoration:none}
-.files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.files img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.caja{position:relative}.caja .fold{height:100%}.caja .mas{position:absolute;top:6px;right:6px;color:var(--on)}
+.mas{width:44px;height:44px;border:0;border-radius:10px;background:none;font-size:22px;line-height:1;font-weight:800}.mas:hover{background:#ffffff1f}
+.ruta{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:12px;font-size:20px;font-weight:800}
+.ruta a{min-height:44px;display:inline-flex;align-items:center;padding:4px 8px;margin-left:-8px;border-radius:8px;color:var(--act);text-decoration:none;overflow-wrap:anywhere}.ruta i+a{margin-left:0}.ruta i{font-style:normal;color:var(--mut)}.btn:disabled{opacity:.45;cursor:default}.ruta b{padding:4px 8px;overflow-wrap:anywhere}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}.tools select{width:auto;min-height:44px;margin-left:auto}.tools label.btn{display:inline-flex;align-items:center;cursor:pointer}.tools input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}.tools input:focus-visible+*,.tools label:focus-within{outline:3px solid var(--act)}
+.tools.on{background:var(--sun);padding:8px 14px;border-radius:12px}.tools.on b{margin-right:auto}.tools.on .btn{border-color:#ffffff55;color:#fff}
+.exp{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.exp li{display:grid;grid-template-columns:28px 42px minmax(0,1fr) 120px 80px 44px;gap:0 12px;align-items:center;min-height:60px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.exp li:hover{background:#ffffff0a}.exp li.sel{background:#16674766}
+.exp input{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:var(--act)}
+.exp .ic{width:42px;height:42px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:#4c5b54}.ic.pdf{background:#b3372f}.ic.doc{background:#2b579a}.ic.xls{background:#1f7a45}.ic.ppt{background:#b7472a}.exp .ic.dir{background:var(--sun)}.ic svg{width:26px;height:26px}
+.exp .n{color:inherit;font-weight:600;text-decoration:none;overflow-wrap:anywhere;display:block;padding-block:4px}.exp .n:hover{text-decoration:underline}
+.exp p,.exp small{margin:0;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.ir{color:var(--act);font-weight:600}.aqui{outline:3px dashed var(--act)!important;outline-offset:3px}
+@media(max-width:640px){.exp li{grid-template-columns:24px 40px minmax(0,1fr) 44px;gap:0 10px}.exp li>small{display:none}.tools select{margin-left:0}}
+@media(min-width:641px){.exp .chico{display:none}}
+#menu{position:fixed;z-index:20;min-width:210px;padding:6px;background:#12241c;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0008}
+#menu button,#menu a{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:8px;background:none;text-align:left;color:inherit;text-decoration:none}#menu button:hover,#menu a:hover,#menu :focus-visible{background:var(--sun);color:#fff}
+dialog{width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px;border:1px solid var(--line);border-radius:16px;background:#12241c;color:var(--ink);overflow:auto}dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 12px;font-size:22px;line-height:1.25;overflow-wrap:anywhere}dialog p{margin:0 0 14px;color:var(--mut)}dialog .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.arbol{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px}.arbol button{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;background:none;text-align:left}.arbol button[aria-pressed=true]{background:var(--sun);color:#fff}.arbol button:disabled{opacity:.4}
+.pie{margin:20px 0 0;font-size:14px;color:var(--mut)}.pie a{color:var(--act)}
 .empty{padding:34px 20px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
 .empty p{margin:0}.add{margin:18px 0 0;font-size:14px;color:var(--mut)}.ir,.add a{color:var(--act);font-weight:600}
 </style>
 <main id="view"><p>Abriendo las carpetas…</p></main>
-<script src="sharepoint.js?v=5"></script>
+<div id="menu" role="menu" hidden></div>
+<dialog id="dlg" aria-labelledby="dT"><form method="dialog" id="dF"><h2 id="dT"></h2><p id="dP"></p><input id="dI" maxlength="200" autocomplete="off" aria-labelledby="dT"><div id="dA" class="arbol"></div><div class="acts"><button type="button" class="btn" id="dNo">Cancelar</button><button class="btn pri" id="dOk"></button></div></form></dialog>
+<script src="sharepoint.js?v=6"></script>
 <script>
 {
 const A=window.almacen;
@@ -77,8 +95,6 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-// Carpetas fijas. Si en la biblioteca de SharePoint aparece otra, sale sola.
-const BASE=[['Inversores',['Híbrido','On grid']],['Paneles',[]],['Tableros',[]],['Protecciones',['AC','DC','DPS']],['Cables',['Cable solar','Cable AWG']],['Baterías',['Alta tensión','Baja tensión']],['Estructura',[]]];
 const ICON={
 inversores:'<rect x="9" y="5" width="30" height="36" rx="4"/><rect x="15" y="11" width="18" height="9" rx="1"/><path d="M15 31c3-6 6-6 9 0s6 6 9 0M17 41v4M31 41v4"/>',
 paneles:'<path d="M12 8h24l7 26H5zM24 8v26M9 21h30M24 34v8M16 42h16"/>',
@@ -88,14 +104,23 @@ cables:'<path d="M5 34c12 0 10-20 22-20h5M5 41c17 0 15-20 27-20"/><rect x="32" y
 baterias:'<rect x="5" y="13" width="38" height="27" rx="3"/><path d="M12 13V8h6v5M30 13V8h6v5M12 26h8M28 26h8M32 22v8"/>',
 estructura:'<path d="M4 30L42 10M12 26v17M36 13v30M12 43l24-22M6 43h36"/>'};
 const svg=id=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[id]||'<path d="M5 12h14l4 5h20v23H5z"/>'}</svg>`;
-let dirs=new Map(),files=[],cerrado=false,ind=new Map();
-const meter=(a,b)=>{a=a.normalize('NFC');const k=slug(a);if(!dirs.has(k))dirs.set(k,{id:k,name:a,dir:a,subs:new Map()});const d=dirs.get(k);
-  if(b){b=b.normalize('NFC');const q=k+'-'+slug(b);if(!d.subs.has(q))d.subs.set(q,{id:q,name:b,dir:d.dir+'/'+b});return q}return k};
-BASE.forEach(([a,l])=>{meter(a);l.forEach(b=>meter(a,b))});
-const buscar=id=>{for(const d of dirs.values()){if(d.id===id)return[d,d];if(d.subs.has(id))return[d,d.subs.get(id)]}};
-const en=id=>files.filter(f=>f.top===id||f.sub===id);
+let nodos=new Map(),raiz='',files=[],cerrado=false,ind=new Map(),marc=new Set(),orden='nombre';
+try{orden=localStorage.getItem('carpeta-orden')||orden}catch(e){}
 const many=n=>n===1?'1 archivo':n+' archivos';
-const lugar=f=>{const d=dirs.get(f.top),s=d.subs.get(f.sub);return d.name+(s?' / '+s.name:'')};
+const hijos=id=>[...nodos.values()].filter(n=>n.padre===id);
+const carpetas=()=>[...nodos.values()].filter(n=>n.carpeta);
+// De la carpeta hacia arriba, hasta el inicio
+const camino=n=>{const r=[];for(let p=nodos.get(n.padre);p;p=nodos.get(p.padre))r.unshift(p);return r};
+const lugar=f=>camino(f.a||f).map(p=>p.nombre).join(' / ')||'Inicio';
+const cuantos=id=>hijos(id).reduce((s,n)=>s+(n.carpeta?cuantos(n.id):1),0);
+const actual=()=>{const n=nodos.get(location.hash.slice(1));return n?.carpeta?n.id:raiz};
+// Rehace la lista de archivos conservando lo ya leído de cada uno
+function rehacer(){
+  const viejos=new Map(files.map(f=>[f.id,f]));
+  files=[...nodos.values()].filter(n=>!n.carpeta).map(a=>{a.ruta=camino(a).map(p=>p.nombre);const m=a.nombre.match(/^(.*)\.([^.]+)$/);
+    return Object.assign(viejos.get(a.id)||{id:a.id,pags:ind.get(a.id)?.p||[]},{a,name:(m?m[1]:a.nombre).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:a.url})});
+  for(const id of marc)if(!nodos.has(id))marc.delete(id);
+  voc=null}
 // Las fichas suelen venir en inglés: buscar una palabra también busca sus equivalentes.
 const IGUAL=['inversor inverter','hibrido hybrid','bateria battery batteries acumulador','panel modulo module','potencia power','voltaje tension voltage','corriente current amperaje','eficiencia efficiency rendimiento','garantia warranty','peso weight','dimensiones dimensions medidas','temperatura temperature','trifasico trifasica three-phase','monofasico monofasica single-phase','red grid','proteccion protection','breaker interruptor','dps spd surge sobretension','estructura mounting structure soporte','cable conductor wire','tablero switchboard panelboard gabinete','ficha datasheet','manual guia guide','certificado certificate certificacion','instalacion installation','carga charge charging','descarga discharge','capacidad capacity','litio lithium lifepo4','frecuencia frequency','entrada input','salida output','aislamiento insulation','cobre copper','aluminio aluminum aluminium','medidor meter','fusible fuse','conector connector mc4'].map(l=>l.split(' '));
 const VACIAS=new Set('de del la las el los un una y o con para por en al que'.split(' '));
@@ -114,24 +139,38 @@ function hallar(f,gs){
     if(!ok)return null;
     pag??=ok}
   return{pts,pag}}
-const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?` en <a class="ir" href="#${esc(f.sub||f.top)}">${esc(lugar(f))}</a>`:''}</p>${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${f.ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}</div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(/^https:\/\//.test(f.url)?f.url:'#')}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}"><span>Abrir</span></a>${w?'':`<button class="btn bad" data-del="${esc(f.id)}" aria-label="Eliminar ${esc(f.name)}">Eliminar</button>`}</div></li>`;
-const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>x.name.localeCompare(y.name,'es',{numeric:true})).map(f=>row(f,w)).join('')}</ul>`;
+const TIPO={doc:'doc',docx:'doc',docm:'doc',xls:'xls',xlsx:'xls',xlsm:'xls',csv:'xls',ppt:'ppt',pptx:'ppt',pdf:'pdf'};
+const APP={doc:'Word',xls:'Excel',ppt:'PowerPoint'};
+const peso=b=>b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';
+const dia=d=>{const x=new Date(d);return d&&!isNaN(x)?x.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}).replace(/ de /g,' '):''};
+const seguro=u=>/^https:\/\//.test(u)?u:'#';
+const ordenar=l=>l.sort((a,b)=>(b.carpeta-a.carpeta)||(orden==='fecha'?b.fecha.localeCompare(a.fecha):orden==='tam'?b.tam-a.tam:0)||a.nombre.localeCompare(b.nombre,'es',{numeric:true}));
+function fila(n,w,h){
+  const ext=n.carpeta?'':(n.nombre.match(/\.([^.]+)$/)?.[1]||'').toLowerCase(),t=TIPO[ext]||'',c=n.carpeta?many(cuantos(n.id)):'';
+  return`<li data-id="${esc(n.id)}" draggable="true"${n.carpeta?` data-drop="${esc(n.id)}"`:''}${marc.has(n.id)?' class="sel"':''}><input type="checkbox" id="m-${esc(n.id)}" aria-label="Seleccionar ${esc(n.nombre)}"${marc.has(n.id)?' checked':''}>
+  <span class="ic ${n.carpeta?'dir':t}">${n.carpeta?svg(''):esc((ext||'?').slice(0,4).toUpperCase())}</span>
+  <div><a class="n" draggable="false" ${n.carpeta?`href="#${esc(n.id)}"`:`href="${esc(seguro(n.url))}" target="_blank" rel="noopener"`}>${esc(n.nombre)}</a>
+  ${w?`<p>en <a class="ir" href="#${esc(n.padre===raiz?'inicio':n.padre)}">${esc(lugar(n))}</a></p>`:''}${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}<p class="chico">${n.carpeta?c:esc([dia(n.fecha),peso(n.tam)].filter(Boolean).join(', '))}</p></div>
+  <small title="${esc(n.por)}">${esc(dia(n.fecha))}</small><small>${n.carpeta?c:peso(n.tam)}</small><button class="mas" data-mas aria-label="Opciones de ${esc(n.nombre)}" aria-haspopup="menu">⋯</button></li>`}
+function barra(id){
+  if(marc.size)return`<div class="tools on" role="toolbar" aria-label="Selección"><b>${marc.size===1?'1 seleccionado':marc.size+' seleccionados'}</b><button class="btn" data-h="moverSel">Mover a…</button><button class="btn" data-h="borrarSel">Eliminar</button><button class="btn" data-h="nada">Quitar selección</button></div>`;
+  return`<div class="tools"><label class="btn pri"><input type="file" id="nuevos" multiple>Subir archivos</label><button class="btn" data-h="carpeta">Nueva carpeta</button><label class="btn"><input type="file" id="nuevosDir" webkitdirectory multiple>Subir carpeta</label>
+  <select id="orden" aria-label="Ordenar por"><option value="nombre">Por nombre</option><option value="fecha">Más recientes</option><option value="tam">Más pesados</option></select></div>`}
 function draw(){
   if(cerrado)return;
   const v=$('view'),words=norm($('q').value).split(/[^a-z0-9.,/-]+/).filter((w,i,l)=>/[a-z0-9]/.test(w)&&(!VACIAS.has(w)||l.length===1));
   if(words.length){
     const gs=words.map(variantes),hit=files.map(f=>({f,h:hallar(f,gs)})).filter(x=>x.h).sort((x,y)=>y.h.pts-x.h.pts||x.f.name.localeCompare(y.f.name,'es',{numeric:true}));
-    const carp=[...dirs.values()].flatMap(d=>[{id:d.id,t:d.name},...[...d.subs.values()].map(x=>({id:x.id,t:d.name+' / '+x.name,s:x.name}))]).filter(c=>gs.every(g=>g.some(w=>norm(c.t).includes(w)))&&(!c.s||gs.some(g=>g.some(w=>norm(c.s).includes(w)))));
-    const chips=carp.length?`<nav class="chips" aria-label="Carpetas que coinciden">${carp.map(c=>`<a href="#${esc(c.id)}">Carpeta ${esc(c.t)} (${en(c.id).length})</a>`).join('')}</nav>`:'';
-    v.innerHTML=chips+`<div class="bar"><h2>${hit.length===1?'1 archivo':hit.length+' archivos'}</h2></div>`+(hit.length?`<ul class="list">${hit.map(x=>row(x.f,true,x.h)).join('')}</ul>`:`<div class="empty"><p>${carp.length?'La carpeta existe, pero ningún archivo coincide.':'Nada coincide. Prueba con menos palabras, o con la marca o la referencia.'}</p></div>`);
+    const carp=carpetas().filter(c=>{const t=norm(lugar(c)+' '+c.nombre),p=norm(c.nombre);return gs.every(g=>g.some(w=>t.includes(w)))&&gs.some(g=>g.some(w=>p.includes(w)))});
+    v.innerHTML=(marc.size?barra():'')+`<div class="bar"><h2>${[carp.length?(carp.length===1?'1 carpeta':carp.length+' carpetas'):'',many(hit.length)].filter(Boolean).join(' y ')}</h2></div>`+(hit.length||carp.length?`<ul class="exp">${ordenar(carp).map(c=>fila(c,true)).join('')}${hit.map(x=>fila(x.f.a,true,x.h)).join('')}</ul>`:'<div class="empty"><p>Nada coincide. Prueba con menos palabras, o con la marca o la referencia.</p></div>');
     return}
-  const r=buscar(location.hash.slice(1));
-  if(!r){v.innerHTML=`<div class="grid">${[...dirs.values()].map(d=>`<a class="fold" href="#${esc(d.id)}">${svg(d.id)}<b>${esc(d.name)}</b><small>${d.subs.size?esc([...d.subs.values()].map(x=>x.name).join(', '))+'<br>':''}${many(en(d.id).length)}</small></a>`).join('')}</div>`;return}
-  const[top,f]=r,own=en(f.id);
-  v.innerHTML=`<div class="bar"><a href="#inicio">Todas las carpetas</a><h2>${esc(top.name)}</h2></div>
-  ${top.subs.size?`<nav class="chips" aria-label="Subcarpetas"><a href="#${esc(top.id)}"${f===top?' aria-current="page"':''}>Todo</a>${[...top.subs.values()].map(k=>`<a href="#${esc(k.id)}"${k===f?' aria-current="page"':''}>${esc(k.name)} (${en(k.id).length})</a>`).join('')}</nav>`:''}
-  ${own.length?list(own,f===top&&top.subs.size):`<div class="empty"><p>Todavía no hay archivos en ${esc(f.name)}.</p></div>`}
-  <div class="up" id="up"><label class="btn pri" for="nuevos">Subir archivos a ${esc(f.name)}</label><input id="nuevos" type="file" multiple data-dir="${esc(f.dir)}"><span>o arrástralos aquí. PDF, Word, Excel o fotos.</span></div>`}
+  const id=actual(),yo=nodos.get(id),l=ordenar(hijos(id)),tiles=yo?[]:l.filter(n=>n.carpeta),filas=yo?l:l.filter(n=>!n.carpeta);
+  v.innerHTML=(yo?`<nav class="ruta" aria-label="Ubicación"><a href="#inicio" data-drop="${esc(raiz)}">Inicio</a>${camino(yo).map(p=>`<i>›</i><a href="#${esc(p.id)}" data-drop="${esc(p.id)}">${esc(p.nombre)}</a>`).join('')}<i>›</i><b aria-current="page">${esc(yo.nombre)}</b></nav>`:'')+barra(id)
+  +(tiles.length?`<div class="grid">${tiles.map(d=>{const s=hijos(d.id).filter(n=>n.carpeta);return`<div class="caja" data-id="${esc(d.id)}" data-drop="${esc(d.id)}" draggable="true"><a class="fold" draggable="false" href="#${esc(d.id)}">${svg(slug(d.nombre))}<b>${esc(d.nombre)}</b><small>${s.length?esc(s.map(x=>x.nombre).sort().join(', '))+'<br>':''}${many(cuantos(d.id))}</small></a><button class="mas" data-mas aria-label="Opciones de ${esc(d.nombre)}" aria-haspopup="menu">⋯</button></div>`}).join('')}</div>`:'')
+  +(filas.length?`<ul class="exp"${tiles.length?' style="margin-top:28px"':''}>${filas.map(n=>fila(n)).join('')}</ul>`:'')
+  +(!l.length?`<div class="empty"><p>Esta carpeta está vacía. Sube archivos o arrástralos aquí.</p></div>`:'')
+  +`<p class="pie">Puedes arrastrar archivos desde tu computador, o entre carpetas para moverlos. Lo eliminado va a la <a href="${esc(A.papelera)}" target="_blank" rel="noopener">papelera de SharePoint</a>.</p>`;
+  if($('orden'))$('orden').value=orden}
 // Sugerencias mientras se escribe: carpetas, archivos y palabras que sí están en los archivos
 const TILDE={hibrido:'híbrido',hibridos:'híbridos',bateria:'batería',baterias:'baterías',modulo:'módulo',modulos:'módulos',tension:'tensión',garantia:'garantía',trifasico:'trifásico',monofasico:'monofásico',proteccion:'protección',instalacion:'instalación',certificacion:'certificación',maxima:'máxima',maximo:'máximo',minima:'mínima',minimo:'mínimo',tecnica:'técnica',tecnico:'técnico',energia:'energía',electrica:'eléctrica',electrico:'eléctrico',conexion:'conexión',guia:'guía',numero:'número',anos:'años',ano:'año'};
 let voc=null,sug=[],sel=-1;
@@ -146,12 +185,12 @@ function sugerir(){
   const v=$('q').value,ult=norm(v.match(/\S*$/)[0]),todo=norm(v).trim();sug=[];sel=-1;
   if(ult.length>=2||(todo.length>=2&&!ult)){
     voc??=vocabulario();
-    const carp=[...dirs.values()].flatMap(d=>[{id:d.id,t:d.name,n:d.name},...[...d.subs.values()].map(x=>({id:x.id,t:d.name+' / '+x.name,n:x.name}))]).filter(c=>norm(c.n).split(' ').some((_,i,a)=>a.slice(i).join(' ').startsWith(todo))).slice(0,3);
+    const carp=carpetas().map(c=>({id:c.id,t:[...camino(c).map(p=>p.nombre),c.nombre].join(' / '),n:c.nombre})).filter(c=>norm(c.n).split(' ').some((_,i,a)=>a.slice(i).join(' ').startsWith(todo))).slice(0,3);
     const arch=files.filter(f=>(' '+norm(f.name)).includes(' '+todo)&&norm(f.name)!==todo).slice(0,3);
     let pal=ult?[...voc].filter(([w])=>w.startsWith(ult)&&w!==ult):[];
     let casi=false;
     if(!pal.length&&!carp.length&&!arch.length&&ult.length>3&&!voc.has(ult)){casi=true;
-      const fs=[...dirs.values()].flatMap(d=>[d.name,...[...d.subs.values()].map(x=>x.name)]).map(n=>[norm(n),{t:n.toLowerCase(),f:new Set()}]);
+      const fs=carpetas().map(c=>c.nombre).map(n=>[norm(n),{t:n.toLowerCase(),f:new Set()}]);
       const eq=IGUAL.flat().filter(w=>lejos(ult,w)<=2&&(fs.some(x=>x[0].includes(w))||files.some(f=>hallar(f,[variantes(w)])))).map(w=>[w,{t:TILDE[w]||w,f:new Set()}]);
       pal=[...fs,...eq,...voc].map(x=>[...x,lejos(ult,x[0])]).filter(x=>x[2]<=(ult.length>6?2:1)).sort((a,b)=>a[2]-b[2]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i).slice(0,3)}
     else pal=pal.filter(([w])=>!carp.some(c=>norm(c.n)===w)).sort((a,b)=>b[1].f.size-a[1].f.size||a[0].length-b[0].length);
@@ -176,17 +215,100 @@ $('q').onkeydown=e=>{
   else if(e.key==='Enter'){e.preventDefault();sel>=0?elegir(sel):cerrar()}
   else if(e.key==='Escape')cerrar()};
 $('view').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&$('q').value){$('q').value='';if(a.hash===location.hash)draw()}});
-addEventListener('hashchange',()=>{$('q').value='';draw();scrollTo(0,0)});
+addEventListener('hashchange',()=>{$('q').value='';marc.clear();menu();draw();scrollTo(0,0)});
 const decir=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
 const estado=t=>{$('est').textContent=t||'';$('est').hidden=!t};
-const why=e=>e?.status===403||e?.status===401?'Tu cuenta no tiene permiso en la biblioteca de Carpeta en SharePoint.':/Auth/.test(e?.name)?'Se venció la sesión de Microsoft. Recarga la página.':'No se pudo completar. Revisa la conexión e intenta de nuevo.';
-function nuevo(a){const x=a.ruta,m=a.nombre.match(/^(.*)\.([^.]+)$/);
-  return{id:a.id,a,top:meter(x[0]||'Sin carpeta'),sub:x[1]?meter(x[0],x[1]):'',name:(m?m[1]:a.nombre).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:a.url,pags:ind.get(a.id)?.p||[]}}
+const why=e=>({403:'Tu cuenta no tiene permiso en la biblioteca de Carpeta en SharePoint.',401:'Se venció la sesión de Microsoft. Recarga la página.',404:'Ya no existe: alguien lo movió o lo eliminó.',409:'Ya hay algo con ese nombre en esa carpeta.',412:'Alguien lo cambió hace un momento. Intenta de nuevo.',423:'Está abierto por alguien en Word o Excel. Ciérralo e intenta de nuevo.'})[e?.status]||(/Auth/.test(e?.name)?'Se venció la sesión de Microsoft. Recarga la página.':'No se pudo completar. Revisa la conexión e intenta de nuevo.');
+let listo=false,firma='',ocupado=0;
 async function cargar(){
-  const r=await A.archivos();
-  for(const c of r.carpetas)meter(c[0],c[1]);
-  files=r.archivos.map(nuevo);voc=null;listo=true;draw()}
-let listo=false;
+  const r=await A.arbol(),f=JSON.stringify(r.nodos.map(n=>[n.id,n.padre,n.nombre,n.v,n.url]));
+  if(f===firma)return false;
+  firma=f;raiz=r.raiz;nodos=new Map(r.nodos.map(n=>[n.id,n]));rehacer();listo=true;draw();return true}
+// Trae lo que hayan cambiado los demás
+async function refrescar(){
+  if(!listo||cerrado||document.hidden||ocupado||$('dlg').open||!$('menu').hidden)return;
+  try{if(await cargar()){if(!activa.texto&&!activa.imagenes&&files.some(f=>A.falta(f.a,ind.get(f.id)))){ind=await A.indice();files.forEach(f=>f.pags=ind.get(f.id)?.p||f.pags);voc=null}ponerAlDia()}}catch(e){}}
+setInterval(refrescar,60000);addEventListener('focus',refrescar);
+
+/* ---- ventanas ---- */
+let fin=null;
+function ventana({t,p='',v,ok,peligro,arbol}){
+  $('dT').textContent=t;$('dP').textContent=p;$('dP').hidden=!p;$('dI').hidden=v==null;$('dI').value=v||'';$('dA').hidden=!arbol;$('dA').innerHTML='';
+  $('dOk').textContent=ok;$('dOk').className='btn '+(peligro?'bad':'pri');$('dOk').disabled=!!arbol;
+  let elegido=null;
+  if(arbol){
+    const pinta=(id,n)=>{const q=nodos.get(id),no=arbol.has(id);return`<button type="button" data-c="${esc(id)}" aria-pressed="false" style="padding-left:${12+n*20}px"${no?' disabled':''}>${esc(q?q.nombre:'Inicio')}</button>`+(no&&q?'':ordenar(hijos(id).filter(x=>x.carpeta)).map(x=>pinta(x.id,n+1)).join(''))};
+    $('dA').innerHTML=pinta(raiz,0);
+    $('dA').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;elegido=b.dataset.c;$('dA').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('dOk').disabled=false}}
+  $('dlg').showModal();if(v!=null){$('dI').focus();$('dI').select()}
+  return new Promise(r=>{fin=si=>{fin=null;$('dlg').close();r(si?(arbol?elegido:v!=null?$('dI').value.trim():true):null)}})}
+$('dF').onsubmit=e=>{e.preventDefault();if(!$('dI').hidden){const x=$('dI').value.trim();$('dP').hidden=false;
+    if(!x)return void($('dP').textContent='Escribe un nombre.');if(/["*:<>?/\\|]/.test(x)||/^\.|\.$/.test(x))return void($('dP').textContent='El nombre no puede llevar  " * : < > ? / \\ |  ni empezar o terminar en punto.')}
+  fin?.(true)};
+$('dNo').onclick=()=>fin?.(false);$('dlg').addEventListener('cancel',e=>{e.preventDefault();fin?.(false)});
+
+/* ---- acciones ---- */
+async function hacer(f,texto){ocupado++;decir('');aviso('sube',texto);try{return await f()}catch(e){decir(why(e));if([404,412].includes(e?.status))firma=''}finally{ocupado--;aviso('sube','');rehacer();draw();if(!firma)refrescar()}}
+const poner=n=>{nodos.set(n.id,n);firma='-'};
+async function nuevaCarpeta(){
+  const padre=actual(),n=await ventana({t:'Nueva carpeta',v:'',ok:'Crear'});
+  if(n)await hacer(async()=>poner(await A.crearCarpeta(padre,n)),'Creando carpeta…')}
+async function cambiarNombre(id){
+  const n=nodos.get(id),m=n.carpeta?null:n.nombre.match(/^(.+)(\.[^.]+)$/),x=await ventana({t:n.carpeta?'Cambiar nombre de la carpeta':'Cambiar nombre del archivo',v:m?m[1]:n.nombre,ok:'Guardar'});
+  const nuevo=x&&x+(m?m[2]:'');if(!nuevo||nuevo===n.nombre)return;
+  await hacer(async()=>{const r=await A.renombrar(id,nuevo);await cambiado(n,r)},'Cambiando nombre…')}
+async function cambiado(viejo,r){const n={...viejo,...r};poner(n);if(!n.carpeta&&ind.has(n.id)){n.ruta=camino(n).map(p=>p.nombre);ind.set(n.id,await A.reetiquetar(n,ind.get(n.id)))}}
+const contiene=(id,x)=>id===x||camino(nodos.get(x)||{}).some(p=>p.id===id);
+async function moverA(ids,destino){
+  const l=ids.filter(id=>nodos.has(id)&&nodos.get(id).padre!==destino&&!(nodos.get(id).carpeta&&contiene(id,destino)));if(!l.length)return;
+  await hacer(async()=>{for(const id of l){const n=nodos.get(id),r=await A.mover(id,destino);await cambiado(n,{...r,padre:destino});marc.delete(id)}},l.length===1?'Moviendo…':`Moviendo ${l.length} elementos…`)}
+async function mover(ids){
+  const no=new Set(ids.filter(id=>nodos.get(id)?.carpeta)),d=await ventana({t:ids.length===1?`Mover «${nodos.get(ids[0]).nombre}» a…`:`Mover ${ids.length} elementos a…`,ok:'Mover aquí',arbol:no});
+  if(d)await moverA(ids,d)}
+async function eliminar(ids){
+  const l=ids.map(i=>nodos.get(i)).filter(Boolean),dentro=l.reduce((s,n)=>s+(n.carpeta?cuantos(n.id):0),0);if(!l.length)return;
+  if(!await ventana({t:l.length===1?`¿Eliminar «${l[0].nombre}»?`:`¿Eliminar ${l.length} elementos?`,p:(dentro?`También se elimina lo que hay dentro: ${many(dentro)}. `:'')+'Se quita para todo el equipo. Queda en la papelera de SharePoint por un tiempo.',ok:'Eliminar',peligro:true}))return;
+  await hacer(async()=>{for(const n of l){await A.borrar(n.id);const fuera=[...nodos.values()].filter(x=>contiene(n.id,x.id));
+    for(const x of fuera)nodos.delete(x.id);marc.delete(n.id);firma='-';for(const x of fuera){A.olvidar(ind.get(x.id)?.fila);ind.delete(x.id)}}},'Eliminando…')}
+async function descargar(id){await hacer(async()=>{const a=document.createElement('a');a.href=seguro(await A.enlace(id));a.download=nodos.get(id).nombre;document.body.append(a);a.click();a.remove()},'Preparando descarga…')}
+let abierto=0;
+function menu(id,x,y,foco){
+  const m=$('menu');m.hidden=!id;if(!id){m.innerHTML='';return}
+  const n=nodos.get(id),t=APP[TIPO[(n.nombre.match(/\.([^.]+)$/)?.[1]||'').toLowerCase()]];
+  m.innerHTML=(n.carpeta?`<a role="menuitem" href="#${esc(id)}">Abrir</a>`:`<a role="menuitem" href="${esc(seguro(n.url))}" target="_blank" rel="noopener">${t?'Abrir y editar en '+t:'Abrir'}</a><button role="menuitem" data-o="descargar">Descargar</button>`)+
+    '<button role="menuitem" data-o="nombre">Cambiar nombre</button><button role="menuitem" data-o="mover">Mover a…</button><button role="menuitem" class="bad" data-o="eliminar">Eliminar</button>';
+  m.dataset.de=id;abierto=Date.now();const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+  if(foco)m.firstElementChild.focus()}
+$('menu').onclick=e=>{const o=e.target.closest('[data-o]')?.dataset.o,id=$('menu').dataset.de;menu();if(o)({descargar,nombre:cambiarNombre,mover:i=>mover([i]),eliminar:i=>eliminar([i])})[o](id)};
+$('menu').onkeydown=e=>{const l=[...$('menu').children],i=l.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}};
+addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('#menu')&&!e.target.closest('[data-mas]'))menu()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){if(!$('menu').hidden)menu();else if(marc.size){marc.clear();draw()}}});
+addEventListener('scroll',()=>{if(Date.now()-abierto>400)menu()},{passive:true});
+const deQuien=e=>e.target.closest('[data-id]')?.dataset.id;
+$('view').addEventListener('contextmenu',e=>{const id=deQuien(e);if(id){e.preventDefault();menu(id,e.clientX,e.clientY)}});
+$('view').addEventListener('click',e=>{
+  const m=e.target.closest('[data-mas]');if(m){const r=m.getBoundingClientRect(),id=deQuien(e);if(!$('menu').hidden&&$('menu').dataset.de===id)return menu();return menu(id,r.right-210,r.bottom+4,e.detail===0)}
+  ({carpeta:nuevaCarpeta,moverSel:()=>mover([...marc]),borrarSel:()=>eliminar([...marc]),nada:()=>{marc.clear();draw()}})[e.target.closest('[data-h]')?.dataset.h]?.()});
+$('view').addEventListener('keydown',e=>{const id=deQuien(e);if(!id)return;if(e.key==='F2'){e.preventDefault();cambiarNombre(id)}else if(e.key==='Delete'){e.preventDefault();eliminar(marc.has(id)?[...marc]:[id])}});
+$('view').addEventListener('change',e=>{const t=e.target;
+  if(t.type==='checkbox'){const id=deQuien(e);t.checked?marc.add(id):marc.delete(id);draw();$('m-'+id)?.focus()}
+  else if(t.id==='orden'){orden=t.value;try{localStorage.setItem('carpeta-orden',orden)}catch(x){}draw()}
+  else if(t.type==='file'){const l=[...t.files].map(f=>({f,d:(f.webkitRelativePath||'').split('/').slice(0,-1)}));t.value='';subirTodos(l,actual())}});
+
+/* ---- arrastrar: entre carpetas, o desde el computador ---- */
+let llevo=null;const marca=el=>{document.querySelectorAll('.aqui').forEach(x=>x!==el&&x.classList.remove('aqui'));el?.classList.add('aqui')};
+$('view').addEventListener('dragstart',e=>{const id=deQuien(e);if(!id)return;llevo=marc.has(id)?[...marc]:[id];e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',nodos.get(id).nombre)});
+addEventListener('dragend',()=>{llevo=null;marca()});
+addEventListener('dragover',e=>{const fuera=e.dataTransfer?.types.includes('Files');if(!llevo&&!fuera)return;
+  const z=e.target.closest?.('[data-drop]');if(llevo&&(!z||llevo.includes(z.dataset.drop)))return marca();
+  e.preventDefault();e.dataTransfer.dropEffect=llevo?'move':'copy';marca(z||$('view'))});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)marca()});
+addEventListener('drop',async e=>{const z=e.target.closest?.('[data-drop]')?.dataset.drop;marca();
+  if(llevo){if(z){e.preventDefault();const l=llevo;llevo=null;moverA(l,z)}return}
+  if(!e.dataTransfer?.types.includes('Files'))return;e.preventDefault();if(!listo||cerrado)return;
+  const destino=z||actual(),raices=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),l=[];
+  const entra=async(x,d)=>{if(x.isFile)l.push({f:await new Promise((a,b)=>x.file(a,b)),d});else{const r=x.createReader();for(let t;(t=await new Promise((a,b)=>r.readEntries(a,b))).length;)for(const y of t)await entra(y,[...d,x.name])}};
+  for(const x of raices)await entra(x,[]).catch(()=>{});subirTodos(l,destino)});
 // Lee los archivos que aún no están en el buscador, también los que se suben directo en SharePoint.
 // Dos tareas separadas: el texto de todos, que es rápido, y las imágenes y páginas escaneadas, que tardan más.
 const avisos={},malos=new Set(),activa={};
@@ -204,20 +326,16 @@ async function tarea(q){
     catch(e){console.warn(f.name,e?.message);malos.add(f.id+q)}}
   activa[q]=false;aviso(q,'')}
 const ponerAlDia=()=>{tarea('texto');tarea('imagenes')};
-async function subirTodos(lista,dir){
-  const mal=[];
-  for(const x of lista){
-    if(x.size>250*1048576){mal.push(x.name+' pesa más de 250 MB');continue}
-    aviso('sube','Subiendo '+x.name+'…');
-    try{files.push(nuevo(await A.subir(dir.split('/'),x)));voc=null;draw();ponerAlDia()}catch(e){mal.push(x.name+': '+why(e))}}
-  aviso('sube','');decir(mal.join('. '));ponerAlDia()}
-$('view').addEventListener('change',e=>{if(e.target.id==='nuevos'){const l=[...e.target.files],d=e.target.dataset.dir;e.target.value='';decir('');subirTodos(l,d)}});
-$('view').addEventListener('dragover',e=>{if(e.target.closest('#up'))e.preventDefault()});
-$('view').addEventListener('drop',e=>{if(e.target.closest('#up')){e.preventDefault();decir('');subirTodos([...e.dataTransfer.files],$('nuevos').dataset.dir)}});
-$('view').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
-  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Eliminar'}},4000);return}
-  b.disabled=true;const id=b.dataset.del;
-  try{await A.borrar(id,ind.get(id)?.fila);files=files.filter(f=>f.id!==id);voc=null;draw()}catch(x){decir(why(x));b.disabled=false}});
+async function subirTodos(lista,destino){
+  const mal=[];let n=0,ramas=false;ocupado++;decir('');
+  for(const{f,d}of lista){n++;
+    if(/^(\.|~\$|Thumbs\.db$|desktop\.ini$)/i.test(f.name))continue;
+    if(f.size>250*1048576){mal.push(f.name+' pesa más de 250 MB');continue}
+    aviso('sube',`Subiendo ${f.name}${lista.length>1?` (${n} de ${lista.length})`:''}…`);
+    try{const r=await A.subir(destino,d,f);if(d.length)ramas=true;else r.padre=destino;poner(r);if(!d.length){rehacer();draw();tarea('texto')}}catch(e){mal.push(f.name+': '+why(e))}}
+  ocupado--;aviso('sube','');decir(mal.join(' '));
+  if(ramas)try{await cargar()}catch(e){decir(why(e))}
+  ponerAlDia()}
 function puerta(){
   cerrado=true;$('view').innerHTML='<div class="empty"><p style="margin-bottom:14px">Entra con tu correo de Salva Energy para ver las carpetas.</p><button class="btn pri" id="bIn">Entrar con Microsoft</button></div>';
   if(A.porAprobar())decir('Falta que el administrador de Microsoft 365 apruebe esta app para la empresa.');

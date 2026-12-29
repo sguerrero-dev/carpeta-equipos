@@ -1,6 +1,6 @@
 # Carpeta de equipos
 
-App web de Salva Energy para guardar y buscar archivos de equipos solares por carpetas.
+Explorador de archivos de Salva Energy para equipos solares: carpetas y subcarpetas, subir, abrir, renombrar, mover, descargar, eliminar y buscar dentro de los documentos.
 
 - `index.html`: la app.
 - `sharepoint.js`: inicio de sesión con Microsoft 365, archivos y lectura del contenido.
