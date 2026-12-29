@@ -33,7 +33,7 @@ h1{margin:0;font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:800}
 <header>
   <div class="logo" role="img" aria-label="Salva Energy"></div>
   <h1>Carpeta</h1>
-  <div class="find"><input id="q" type="search" placeholder="Buscar equipo, marca, referencia…" aria-label="Buscar en todas las carpetas" autocomplete="off"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg></div>
+  <div class="find"><input id="q" type="search" placeholder="Buscar en nombres y dentro de los PDF…" aria-label="Buscar en todas las carpetas" autocomplete="off"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg></div>
   <p id="msg" role="status" hidden></p>
 </header>
 <style>
@@ -89,13 +89,26 @@ const en=id=>files.filter(f=>f.top===id||f.sub===id);
 const many=n=>n===1?'1 archivo':n+' archivos';
 const lugar=f=>{const d=dirs.get(f.top),s=d.subs.get(f.sub);return d.name+(s?' / '+s.name:'')};
 const subir=dir=>REPO+'/upload/main/archivos/'+encodeURI(dir);
-const row=(f,w)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?', '+esc(lugar(f)):''}</p></div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(f.url)}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}">${/^(png|jpe?g|webp|gif)$/.test(f.ext)?`<img src="${esc(f.url)}" alt="" loading="lazy">`:''}<span>Abrir</span></a></div></li>`;
+// Las fichas suelen venir en inglés: buscar una palabra también busca sus equivalentes.
+const IGUAL=['inversor inverter','hibrido hybrid','bateria battery batteries acumulador','panel modulo module','potencia power','voltaje tension voltage','corriente current amperaje','eficiencia efficiency rendimiento','garantia warranty','peso weight','dimensiones dimensions medidas','temperatura temperature','trifasico trifasica three-phase','monofasico monofasica single-phase','red grid','proteccion protection','breaker interruptor','dps spd surge sobretension','estructura mounting structure soporte','cable conductor wire','tablero switchboard panelboard gabinete','ficha datasheet','manual guia guide','certificado certificate certificacion','instalacion installation','carga charge charging','descarga discharge','capacidad capacity','litio lithium lifepo4','frecuencia frequency','entrada input','salida output','aislamiento insulation','cobre copper','aluminio aluminum aluminium','medidor meter','fusible fuse','conector connector mc4'].map(l=>l.split(' '));
+const variantes=w=>{const r=[w];if(w.length>3)for(const g of IGUAL)if(g.some(x=>x===w||x+'s'===w||x+'es'===w||(w.length>4&&x.startsWith(w))))r.push(...g);return[...new Set(r)]};
+// Devuelve null si falta alguna palabra; si está, cuántas salen en el nombre y dónde aparece la primera del contenido
+function hallar(f,gs){
+  const n=norm(f.name+' '+f.ext+' '+lugar(f));let pts=0,pag=null;
+  for(const g of gs){
+    if(g.some(w=>n.includes(w))){pts+=n.includes(g[0])?2:1;continue}
+    let ok=null;
+    for(const w of g){const i=f.pags.findIndex(p=>w.length>2?p.includes(w):(' '+p+' ').includes(' '+w+' '));if(i>=0){ok={i,w:f.pags[i].split(' ').find(x=>x.includes(w))||w};break}}
+    if(!ok)return null;
+    pag??=ok}
+  return{pts,pag}}
+const row=(f,w,h)=>`<li><div><h3>${esc(f.name)}</h3><p>${esc(f.ext.toUpperCase())}${w?', '+esc(lugar(f)):''}</p>${h?.pag?`<p>Dentro del archivo: «${esc(h.pag.w)}»${f.ext==='pdf'?', página '+(h.pag.i+1):''}</p>`:''}</div><div class="files" style="grid-column:auto;margin:0"><a href="${esc(f.url+(h?.pag&&f.ext==='pdf'?'#page='+(h.pag.i+1):''))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(f.name)}">${/^(png|jpe?g|webp|gif)$/.test(f.ext)?`<img src="${esc(f.url)}" alt="" loading="lazy">`:''}<span>Abrir</span></a></div></li>`;
 const list=(a,w)=>`<ul class="list">${a.slice().sort((x,y)=>x.name.localeCompare(y.name,'es',{numeric:true})).map(f=>row(f,w)).join('')}</ul>`;
 function draw(){
-  const v=$('view'),words=norm($('q').value).split(/\s+/).filter(Boolean);
+  const v=$('view'),words=norm($('q').value).split(/[^a-z0-9.,/-]+/).filter(w=>/[a-z0-9]/.test(w));
   if(words.length){
-    const hit=files.filter(f=>{const t=norm(f.name+' '+f.ext+' '+lugar(f));return words.every(w=>t.includes(w))});
-    v.innerHTML=`<div class="bar"><h2>${hit.length===1?'1 resultado':hit.length+' resultados'}</h2></div>`+(hit.length?list(hit,true):'<div class="empty"><p>Nada coincide. Prueba con la marca, la referencia o el nombre de la carpeta.</p></div>');
+    const gs=words.map(variantes),hit=files.map(f=>({f,h:hallar(f,gs)})).filter(x=>x.h).sort((x,y)=>y.h.pts-x.h.pts||x.f.name.localeCompare(y.f.name,'es',{numeric:true}));
+    v.innerHTML=`<div class="bar"><h2>${hit.length===1?'1 resultado':hit.length+' resultados'}</h2></div>`+(hit.length?`<ul class="list">${hit.map(x=>row(x.f,true,x.h)).join('')}</ul>`:'<div class="empty"><p>Nada coincide. Prueba con menos palabras, o con la marca o la referencia.</p></div>');
     return}
   const r=buscar(location.hash.slice(1));
   if(!r){v.innerHTML=`<div class="grid">${[...dirs.values()].map(d=>`<a class="fold" href="#${esc(d.id)}">${svg(d.id)}<b>${esc(d.name)}</b><small>${d.subs.size?esc([...d.subs.values()].map(x=>x.name).join(', '))+'<br>':''}${many(en(d.id).length)}</small></a>`).join('')}</div>`;return}
@@ -106,10 +119,10 @@ function draw(){
   <p class="add"><a href="${esc(subir(f.dir))}" target="_blank" rel="noopener">Subir archivos a ${esc(f.name)}</a> (con la cuenta de GitHub del administrador)</p>`}
 $('q').oninput=draw;
 addEventListener('hashchange',()=>{$('q').value='';draw();scrollTo(0,0)});
-fetch('archivos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{
+Promise.all([fetch('archivos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('indice.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([l,ind])=>{
   for(const p of l){const x=p.replace(/^\/?archivos\//,'').split('/');if(x.length<2)continue;
     const file=x[x.length-1],sub=x.length>2?meter(x[0],x[1]):'',m=file.match(/^(.*)\.([^.]+)$/);
-    files.push({top:meter(x[0]),sub,name:(m?m[1]:file).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:['archivos',...x].map(encodeURIComponent).join('/')})}
+    files.push({pags:ind[p.replace(/^\//,'').normalize('NFC')]?.p||[],top:meter(x[0]),sub,name:(m?m[1]:file).replace(/_/g,' '),ext:(m?m[2]:'archivo').toLowerCase(),url:['archivos',...x].map(encodeURIComponent).join('/')})}
   draw()}).catch(()=>{draw();$('msg').textContent='No se pudo cargar la lista de archivos. Recarga la página.';$('msg').hidden=false});
 }
 </script>

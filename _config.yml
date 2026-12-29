@@ -1,2 +1,2 @@
 title: Carpeta de equipos
-exclude: [README.md]
+exclude: [README.md, scripts]

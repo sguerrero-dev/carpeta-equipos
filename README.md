@@ -8,4 +8,7 @@ Entra a la carpeta dentro de `archivos/`, por ejemplo `archivos/Inversores/Híbr
 - Máximo 25 MB por archivo desde la web de GitHub.
 - Para crear una carpeta nueva, arrástrala con sus archivos dentro de `archivos/`.
 
+## Buscador
+Al subir un archivo, la acción **Leer archivos para el buscador** extrae sus palabras (PDF, Word, Excel, PowerPoint, texto e imágenes; los PDF escaneados se leen con OCR, hasta 40 páginas) y las guarda en `indice.json`. Tarda unos minutos; mientras tanto se encuentra por nombre y carpeta. Los equivalentes español-inglés están en `IGUAL`, en `index.html`.
+
 Este repositorio es público: no subas precios, contratos ni datos de clientes.
