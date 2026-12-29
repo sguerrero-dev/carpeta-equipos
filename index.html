@@ -45,28 +45,21 @@ h1{margin:0;font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:800}
 </header>
 <style>
 main{padding-block:22px 64px}
-.mapa{--l:#3f6b57;position:relative;display:grid;gap:26px;padding:10px 0 0 34px}
-.rama{position:relative;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 56px;align-items:center}
-.rama::before{content:"";position:absolute;left:-34px;top:-40px;width:34px;height:calc(50% + 40px);border:solid var(--l);border-width:0 0 2px 2px;border-bottom-left-radius:10px}.rama:first-child::before{top:-10px;height:calc(50% + 10px)}
-.rama:not(:last-child)::after{content:"";position:absolute;left:-34px;top:calc(50% - 12px);bottom:-26px;border-left:2px solid var(--l)}
-.fold{position:relative;display:flex;align-items:center;gap:16px;min-height:88px;padding:14px 54px 14px 16px;background:var(--sun);color:var(--on);border-radius:0 14px 14px 14px;text-decoration:none}
-.fold::before{content:"";position:absolute;left:0;top:-10px;width:40%;height:11px;background:var(--tab);border-radius:9px 9px 0 0}
-.fold:hover{background:#1c7a55}.fold svg{width:42px;height:42px;flex:none}
-.fold b{display:block;font-size:20px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.fold small{font-size:14px}
-.subs{position:relative;list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.subs::before{content:"";position:absolute;left:-56px;top:50%;width:28px;border-top:2px solid var(--l)}
-.subs li{position:relative;max-width:300px;border-radius:10px}.subs li::before{content:"";position:absolute;left:-28px;top:50%;width:28px;border-top:2px solid var(--l)}
-.subs li::after{content:"";position:absolute;left:-28px;top:-4px;bottom:-4px;border-left:2px solid var(--l)}.subs li:first-child::after{top:50%}.subs li:last-child::after{bottom:50%}.subs li:only-child::after{display:none}
-.subs a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#10211a;color:inherit;font-weight:600;text-decoration:none;overflow-wrap:anywhere}.subs a:hover{border-color:var(--act);background:#16352a}.subs small{color:var(--mut);font-size:14px;font-weight:400}
-@media(max-width:640px){.mapa{padding-left:22px;gap:24px}.rama{grid-template-columns:minmax(0,1fr)}.rama::before{left:-22px;width:22px;top:-34px;height:78px}.rama:first-child::before{height:54px}.rama:not(:last-child)::after{content:"";position:absolute;left:-22px;top:40px;bottom:-24px;border-left:2px solid var(--l)}
-.subs{margin:12px 0 0 28px}.subs li{max-width:none}.subs::before{left:-16px;top:-12px;width:0;height:12px;border:0;border-left:2px solid var(--l)}.subs li::before{left:-16px;width:16px}.subs li::after{left:-16px}.subs li:first-child::after{top:-1px}.subs li:only-child::after{display:block;bottom:50%}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:26px 14px;padding-top:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:32px 20px}}
+.fold{position:relative;display:flex;flex-direction:column;min-height:172px;padding:14px;background:var(--sun);color:var(--on);border-radius:0 14px 14px 14px;text-decoration:none;transition:transform .15s}
+.fold::before{content:"";position:absolute;left:0;top:-12px;width:46%;height:13px;background:var(--tab);border-radius:9px 9px 0 0}
+.fold:hover{transform:translateY(-3px)}
+.fold svg{width:46px;height:46px;margin-bottom:auto}
+.fold b{font-size:19px;font-weight:800;line-height:1.15;margin-top:12px;overflow-wrap:anywhere}
+.fold small{font-size:14px;line-height:1.35;margin-top:3px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .bar h2{margin:0;font-size:28px;line-height:1.1;font-weight:800;flex:1 1 180px;overflow-wrap:anywhere}
 .bar a{color:var(--act);font-weight:600;flex:1 0 100%;padding-block:8px;text-decoration:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .chips a,.chips button{min-height:44px;display:inline-flex;align-items:center;padding:6px 15px;border-radius:22px;border:1px solid var(--line);color:inherit;background:none;text-decoration:none;font-weight:600}
 .chips [aria-current]{background:var(--sun);color:var(--on);border-color:var(--sun)}
-.caja{position:relative}.caja .mas{position:absolute;top:calc(50% - 22px);right:6px;color:var(--on)}
+.caja{position:relative}.caja .fold{height:100%}.caja .mas{position:absolute;top:6px;right:6px;color:var(--on)}
 .mas{width:44px;height:44px;border:0;border-radius:10px;background:none;font-size:22px;line-height:1;font-weight:800}.mas:hover{background:#ffffff1f}
 .ruta{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:12px;font-size:20px;font-weight:800}
 .ruta a{min-height:44px;display:inline-flex;align-items:center;padding:4px 8px;margin-left:-8px;border-radius:8px;color:var(--act);text-decoration:none;overflow-wrap:anywhere}.ruta i+a{margin-left:0}.ruta i{font-style:normal;color:var(--mut)}.btn:disabled{opacity:.45;cursor:default}.ruta b{padding:4px 8px;overflow-wrap:anywhere}
@@ -177,7 +170,7 @@ function draw(){
     return}
   const id=actual(),yo=nodos.get(id),l=ordenar(hijos(id)),tiles=yo||modo?[]:l.filter(n=>n.carpeta),filas=yo||modo?l:l.filter(n=>!n.carpeta);
   v.innerHTML=(yo?`<nav class="ruta" aria-label="Ubicación"><a href="#inicio" data-drop="${esc(raiz)}">Inicio</a>${camino(yo).map(p=>`<i>›</i><a href="#${esc(p.id)}" data-drop="${esc(p.id)}">${esc(p.nombre)}</a>`).join('')}<i>›</i><b aria-current="page">${esc(yo.nombre)}</b></nav>`:'')+barra(id)
-  +(tiles.length?`<div class="mapa">${tiles.map(d=>{const sub=ordenar(hijos(d.id).filter(n=>n.carpeta));return`<section class="rama"><div class="caja" data-id="${esc(d.id)}" data-drop="${esc(d.id)}" draggable="true"><a class="fold" draggable="false" href="#${esc(d.id)}">${svg(slug(d.nombre))}<span><b>${esc(d.nombre)}</b><small>${many(cuantos(d.id))}</small></span></a><button class="mas" data-mas aria-label="Opciones de ${esc(d.nombre)}" aria-haspopup="menu">⋯</button></div>${sub.length?`<ul class="subs" aria-label="Dentro de ${esc(d.nombre)}">${sub.map(x=>`<li data-id="${esc(x.id)}" data-drop="${esc(x.id)}" draggable="true"><a draggable="false" href="#${esc(x.id)}">${esc(x.nombre)}<small>${cuantos(x.id)}</small></a></li>`).join('')}</ul>`:''}</section>`}).join('')}</div>`:'')
+  +(tiles.length?`<div class="grid">${tiles.map(d=>{const s=hijos(d.id).filter(n=>n.carpeta);return`<div class="caja" data-id="${esc(d.id)}" data-drop="${esc(d.id)}" draggable="true"><a class="fold" draggable="false" href="#${esc(d.id)}">${svg(slug(d.nombre))}<b>${esc(d.nombre)}</b><small>${s.length?esc(ordenar(s).map(x=>x.nombre).join(', '))+'<br>':''}${many(cuantos(d.id))}</small></a><button class="mas" data-mas aria-label="Opciones de ${esc(d.nombre)}" aria-haspopup="menu">⋯</button></div>`}).join('')}</div>`:'')
   +(filas.length?`<ul class="exp${modo?' ms':''}"${tiles.length?' style="margin-top:28px"':''}>${filas.map(n=>fila(n)).join('')}</ul>`:'')
   +(!l.length?`<div class="empty"><p>Esta carpeta está vacía. Sube archivos o arrástralos aquí.</p></div>`:'')
   +`<p class="pie">Puedes arrastrar archivos desde tu computador, o entre carpetas para moverlos. Lo eliminado va a la <a href="${esc(A.papelera)}" target="_blank" rel="noopener">papelera de SharePoint</a>.</p>`;
