@@ -220,11 +220,12 @@ addEventListener('hashchange',()=>{$('q').value='';draw();scrollTo(0,0)});
 
 function puerta(saved){
   cerrado=true;$('view').innerHTML='<div class="empty"><p>Entra con tu correo de Salva Energy para ver las carpetas.</p><button class="btn pri" id="bIn">Entrar con Microsoft</button></div>';
+  if(A.porAprobar())say('Falta que el administrador de Microsoft 365 apruebe esta app para la empresa.');
   $('bIn').onclick=async()=>{try{await A.entrar();cerrado=false;say('');start(saved)}catch(e){say('No se completó el inicio de sesión. Si no se abrió la ventana, permite las ventanas emergentes e intenta de nuevo.')}}}
 async function start(saved){
   if(saved?.q)$('q').value=saved.q;
   draw();
-  const t=setTimeout(()=>{if(!ready){failed=true;say('Está tardando en cargar lo guardado. Si no aparece, revisa la conexión y vuelve a abrir la app.');draw()}},10000);
+  const t=setTimeout(()=>{if(!ready){failed=true;say('Está tardando en cargar lo guardado. Si no aparece, revisa la conexión y vuelve a abrir la app.');draw()}},20000);
   try{if(!await A.sesion()){clearTimeout(t);puerta(saved);return}}
   catch(e){clearTimeout(t);failed=true;say('No cargó el inicio de sesión de Microsoft. Revisa la conexión y recarga la página.');draw();return}
   assets=await A.use('assets');db=await A.use('db');

@@ -6,7 +6,7 @@ const MS={clientId:'ff443cac-00cd-456c-a1de-faa98b027d9a',tenant:'ef96ce33-bf4b-
 const VUELTA=location.origin+'/generador-preventas/auth.html';
 const SITIO='/sites/salvaenergy-my.sharepoint.com:/personal/sguerrero_salva-energy_com';
 const LISTA={items:'8633583a-1233-4108-b43f-8c01873c45e0',folders:'7dff3e1c-e7a5-4338-9e6e-a4f4f04a0519',archivos:'52fef74f-50a8-4f40-ad1a-8f73205f7af8'};
-let app=null,cuenta=null,sitio=null,datos=null,huella='',cola=Promise.resolve(),reloj=0;
+let motivo='',app=null,cuenta=null,sitio=null,datos=null,huella='',cola=Promise.resolve(),reloj=0;
 const oyentes=[];
 const falla=(status,msg)=>Object.assign(new Error(msg||'Error '+status),{status,code:status===403||status===401?'forbidden':status===412?'conflict':'http_'+status});
 
@@ -15,10 +15,15 @@ async function sesion(){
   if(!app){await lib();app=new msal.PublicClientApplication({auth:{clientId:MS.clientId,authority:'https://login.microsoftonline.com/'+MS.tenant,redirectUri:VUELTA},cache:{cacheLocation:'localStorage'}});
     await app.handleRedirectPromise().catch(()=>{})}
   cuenta=app.getAllAccounts().find(c=>c.tenantId===MS.tenant)||null;
-  return!!cuenta}
+  try{await callado();return true}catch(e){motivo=e?.errorCode||'';return false}}
+// Entra sin preguntar, con la sesión de Microsoft que ya está abierta en el navegador.
+async function callado(){
+  if(cuenta)try{return(await app.acquireTokenSilent({scopes:MS.scopes,account:cuenta})).accessToken}catch(e){}
+  const r=await app.ssoSilent({scopes:MS.scopes,...(cuenta?{loginHint:cuenta.username}:{domainHint:'salva-energy.com'})});
+  cuenta=r.account;return r.accessToken}
 async function entrar(){cuenta=(await app.loginPopup({scopes:MS.scopes,prompt:'select_account'})).account}
 async function token(){
-  try{return(await app.acquireTokenSilent({scopes:MS.scopes,account:cuenta})).accessToken}
+  try{return await callado()}
   catch(e){
     // Sin un clic reciente el navegador bloquea la ventana: se pide entrar de nuevo con el botón.
     if(!navigator.userActivation?.isActive)throw e;
@@ -83,5 +88,5 @@ const assets={
     const r=await graph(await lista('archivos')+'/drive/root:/'+nombre+':/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
     return{id:r.id,url:r.webUrl,contentType:f.type,sizeBytes:r.size}},
   delete:async id=>graph(await lista('archivos')+'/drive/items/'+id,{method:'DELETE'})};
-window.almacen={sesion,entrar,use:async n=>({db,assets})[n]||null};
+window.almacen={porAprobar:()=>motivo==='consent_required',sesion,entrar,use:async n=>({db,assets})[n]||null};
 }
